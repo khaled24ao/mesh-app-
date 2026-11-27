@@ -127,7 +127,8 @@ class MediaThumb extends StatelessWidget {
                     applyDigits(
                       duration!,
                       digitMode: AppScope.settingsOf(context).digitMode,
-                      languageCode: Localizations.localeOf(context).languageCode,
+                      languageCode: Localizations.localeOf(context)
+                          .languageCode,
                     ),
                     style: AppText.bubbleTime.copyWith(
                       color: AppColors.paper,

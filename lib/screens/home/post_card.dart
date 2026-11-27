@@ -194,7 +194,8 @@ class _PostCardState extends State<PostCard>
                     applyDigits(
                       S.of(context).viewComments(post.comments),
                       digitMode: AppScope.settingsOf(context).digitMode,
-                      languageCode: Localizations.localeOf(context).languageCode,
+                      languageCode: Localizations.localeOf(context)
+                          .languageCode,
                     ),
                     style: AppText.caption,
                   ),
@@ -281,7 +282,8 @@ class _PostCardState extends State<PostCard>
                         applyDigits(
                           '${_carouselIndex + 1}/$total',
                           digitMode: AppScope.settingsOf(context).digitMode,
-                          languageCode: Localizations.localeOf(context).languageCode,
+                          languageCode: Localizations.localeOf(context)
+                              .languageCode,
                         ),
                         style: AppText.micro.copyWith(color: AppColors.paper),
                       ),

@@ -41,7 +41,11 @@ class AppBottomNav extends StatelessWidget {
         label: s.navChats,
         inactiveIcon: PhosphorIconsRegular.chatCircle,
         activeIcon: PhosphorIconsFill.chatCircle,
-        badge: formatNumber(3, digitMode: settings.digitMode, languageCode: lang),
+        badge: formatNumber(
+          3,
+          digitMode: settings.digitMode,
+          languageCode: lang,
+        ),
       ),
       _NavTabSpec(
         label: s.navNearby,

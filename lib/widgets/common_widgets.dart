@@ -1,16 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:phosphoricons_flutter/phosphoricons_flutter.dart';
+
 import '../core/theme.dart';
 import '../l10n/app_localizations.dart';
 
 /// Mirrors directional icons (arrows, chevrons, reply, back) in RTL.
 class DirectionalIcon extends StatelessWidget {
-  const DirectionalIcon(
-    this.icon, {
-    super.key,
-    this.size,
-    this.color,
-  });
+  const DirectionalIcon(this.icon, {super.key, this.size, this.color});
 
   final IconData icon;
   final double? size;
@@ -26,11 +22,7 @@ class DirectionalIcon extends StatelessWidget {
 }
 
 class ScreenTitle extends StatelessWidget {
-  const ScreenTitle(
-    this.text, {
-    super.key,
-    this.fontSize,
-  });
+  const ScreenTitle(this.text, {super.key, this.fontSize});
 
   final String text;
   final double? fontSize;
@@ -188,8 +180,11 @@ class SectionRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return InkWell(
-      onTap: onTap ??
-          (value != null && onChanged != null ? () => onChanged!(!value!) : null),
+      onTap:
+          onTap ??
+          (value != null && onChanged != null
+              ? () => onChanged!(!value!)
+              : null),
       child: Container(
         constraints: const BoxConstraints(minHeight: 60),
         padding: const EdgeInsets.symmetric(
@@ -222,10 +217,7 @@ class SectionRow extends StatelessWidget {
             if (trailing != null)
               trailing!
             else if (value != null && onChanged != null)
-              Switch(
-                value: value!,
-                onChanged: onChanged,
-              ),
+              Switch(value: value!, onChanged: onChanged),
           ],
         ),
       ),
@@ -261,7 +253,9 @@ class CircleOutlineButton extends StatelessWidget {
           color: filled ? AppColors.raised : const Color(0x660B0D11),
           shape: BoxShape.circle,
           border: Border.all(
-            color: filled ? AppColors.hairline : AppColors.paper.withValues(alpha: 0.35),
+            color: filled
+                ? AppColors.hairline
+                : AppColors.paper.withValues(alpha: 0.35),
             width: 1,
           ),
         ),
@@ -275,7 +269,11 @@ class CircleOutlineButton extends StatelessWidget {
   }
 }
 
-void showComingSoonSheet(BuildContext context, {String? title, String? message}) {
+void showComingSoonSheet(
+  BuildContext context, {
+  String? title,
+  String? message,
+}) {
   showModalBottomSheet<void>(
     context: context,
     backgroundColor: AppColors.surface,
@@ -320,10 +318,7 @@ void showComingSoonSheet(BuildContext context, {String? title, String? message})
                 ),
               ),
               const SizedBox(height: AppSpacing.md),
-              Text(
-                title ?? S.of(ctx).comingSoon,
-                style: AppText.itemTitle,
-              ),
+              Text(title ?? S.of(ctx).comingSoon, style: AppText.itemTitle),
               const SizedBox(height: AppSpacing.xs),
               Text(
                 message ?? S.of(ctx).comingSoonSub,

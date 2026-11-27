@@ -328,7 +328,8 @@ class _CompactVideoRow extends StatelessWidget {
                     applyDigits(
                       item.meta,
                       digitMode: AppScope.settingsOf(context).digitMode,
-                      languageCode: Localizations.localeOf(context).languageCode,
+                      languageCode: Localizations.localeOf(context)
+                          .languageCode,
                     ),
                     style: AppText.micro,
                     maxLines: 2,

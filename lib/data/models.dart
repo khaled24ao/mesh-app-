@@ -33,6 +33,7 @@ class Post {
     required this.nearbyCount,
     this.courierFrom,
     this.duration,
+    this.blobHash,
   });
 
   final String id;
@@ -46,6 +47,8 @@ class Post {
   final int nearbyCount;
   final String? courierFrom;
   final String? duration;
+  /// SHA-256 hash of an attached image blob (from [Store]).
+  final String? blobHash;
 }
 
 class ReelItem {

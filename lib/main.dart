@@ -4,9 +4,14 @@ import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'app/app_scope.dart';
+import 'app/chats_controller.dart';
+import 'app/feed_controller.dart';
+import 'app/identity_controller.dart';
 import 'app/settings_controller.dart';
 import 'core/constants.dart';
 import 'core/theme.dart';
+import 'data/store.dart';
+import 'data/store_factory.dart';
 import 'l10n/app_localizations.dart';
 import 'shell/app_shell.dart';
 
@@ -23,14 +28,47 @@ Future<void> main() async {
       systemNavigationBarIconBrightness: Brightness.light,
     ),
   );
+
   final prefs = await SharedPreferences.getInstance();
-  runApp(MeshApp(settings: SettingsController(prefs)));
+  final settings = SettingsController(prefs);
+
+  // --- M1: Store + Identity + Feed + Chats ---
+  final store = createPlatformStore();
+  await store.init();
+
+  final identity = IdentityController();
+  await identity.init(store: store);
+
+  final feed = FeedController(store: store, identity: identity);
+  await feed.load();
+
+  final chats = ChatsController(store: store, identity: identity);
+  await chats.load();
+
+  runApp(MeshApp(
+    settings: settings,
+    store: store,
+    identity: identity,
+    feed: feed,
+    chats: chats,
+  ));
 }
 
 class MeshApp extends StatefulWidget {
-  const MeshApp({super.key, this.settings});
+  const MeshApp({
+    super.key,
+    this.settings,
+    this.store,
+    this.identity,
+    this.feed,
+    this.chats,
+  });
 
   final SettingsController? settings;
+  final Store? store;
+  final IdentityController? identity;
+  final FeedController? feed;
+  final ChatsController? chats;
 
   @override
   State<MeshApp> createState() => _MeshAppState();
@@ -59,6 +97,10 @@ class _MeshAppState extends State<MeshApp> {
   Widget build(BuildContext context) {
     return AppScope(
       settings: _settings,
+      store: widget.store,
+      identity: widget.identity,
+      feed: widget.feed,
+      chats: widget.chats,
       child: ListenableBuilder(
         listenable: _settings,
         builder: (context, _) {

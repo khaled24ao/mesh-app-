@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:phosphoricons_flutter/phosphoricons_flutter.dart';
+
 import '../../app/app_scope.dart';
 import '../../core/constants.dart';
 import '../../core/formatting.dart';
@@ -18,7 +19,8 @@ class MeScreen extends StatefulWidget {
   State<MeScreen> createState() => _MeScreenState();
 }
 
-class _MeScreenState extends State<MeScreen> with AutomaticKeepAliveClientMixin {
+class _MeScreenState extends State<MeScreen>
+    with AutomaticKeepAliveClientMixin {
   bool _shareWithNearby = true;
   bool _runInBackground = true;
   bool _hostMode = false;
@@ -133,10 +135,7 @@ class _MeScreenState extends State<MeScreen> with AutomaticKeepAliveClientMixin 
                         borderRadius: BorderRadius.circular(AppRadii.pill),
                         border: Border.all(color: AppColors.hairline, width: 1),
                       ),
-                      child: Text(
-                        s.editProfile,
-                        style: AppText.secondaryPaper,
-                      ),
+                      child: Text(s.editProfile, style: AppText.secondaryPaper),
                     ),
                   ),
                 ],
@@ -220,7 +219,8 @@ class _MeScreenState extends State<MeScreen> with AutomaticKeepAliveClientMixin 
                 Container(width: 1, height: 32, color: AppColors.hairline),
                 Expanded(
                   child: _StatColumn(
-                    value: '${formatNumber(MeRepository.batteryPercent, digitMode: settings.digitMode, languageCode: lang)}%',
+                    value:
+                        '${formatNumber(MeRepository.batteryPercent, digitMode: settings.digitMode, languageCode: lang)}%',
                     label: s.statBattery,
                     valueColor: batteryColor,
                   ),
