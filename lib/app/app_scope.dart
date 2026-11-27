@@ -5,9 +5,10 @@ import '../net/network_mode_controller.dart';
 import 'chats_controller.dart';
 import 'feed_controller.dart';
 import 'identity_controller.dart';
+import 'nearby_controller.dart';
 import 'settings_controller.dart';
 
-/// InheritedNotifier that exposes [SettingsController] (and M1/M2 controllers)
+/// InheritedNotifier that exposes [SettingsController] (and M1/M2/M3 controllers)
 /// to the widget tree.
 class AppScope extends InheritedNotifier<SettingsController> {
   const AppScope({
@@ -18,6 +19,7 @@ class AppScope extends InheritedNotifier<SettingsController> {
     this.feed,
     this.chats,
     this.networkMode,
+    this.nearby,
     required super.child,
   }) : super(notifier: settings);
 
@@ -26,6 +28,7 @@ class AppScope extends InheritedNotifier<SettingsController> {
   final FeedController? feed;
   final ChatsController? chats;
   final NetworkModeController? networkMode;
+  final NearbyController? nearby;
 
   // --------------- Settings ---------------
 
@@ -69,6 +72,11 @@ class AppScope extends InheritedNotifier<SettingsController> {
     return scope?.networkMode;
   }
 
+  static NearbyController? nearbyOf(BuildContext context) {
+    final scope = context.dependOnInheritedWidgetOfExactType<AppScope>();
+    return scope?.nearby;
+  }
+
   @override
   bool updateShouldNotify(covariant AppScope oldWidget) {
     return notifier != oldWidget.notifier ||
@@ -76,6 +84,7 @@ class AppScope extends InheritedNotifier<SettingsController> {
         identity != oldWidget.identity ||
         feed != oldWidget.feed ||
         chats != oldWidget.chats ||
-        networkMode != oldWidget.networkMode;
+        networkMode != oldWidget.networkMode ||
+        nearby != oldWidget.nearby;
   }
 }

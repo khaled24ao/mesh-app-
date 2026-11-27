@@ -1,9 +1,8 @@
 # Mesh — Milestone Status
 
 ## Current State
-- **Completed**: **M0 (Languages + Settings)**, **M1 (Core Domain, Identity & Storage)**, and **M2 (Network Mode — Hybrid Offline-First)**.
-- `flutter analyze` = 0 issues, 61 tests passing (12 M0 + 42 M1 + 7 M2).
-- **Next**: **M3 (Sync Protocol + Transports + Nearby)** — SyncSession protocol, InMemoryTransport, SimulatedPeerTransport, LanTransport (conditional import), NearbyController.
+- **Completed**: **M0 (Languages + Settings)**, **M1 (Core Domain, Identity & Storage)**, **M2 (Network Mode — Hybrid Offline-First)**, and **M3 (Sync Protocol + Transports + Nearby)**.
+- `flutter analyze` = 0 issues, 66 tests passing (12 M0 + 42 M1 + 7 M2 + 5 M3).
 
 ## Milestones
 - [x] **M0: Languages + Settings** — Done
@@ -22,18 +21,19 @@
   - Added `test/m1_domain_store_test.dart` (42 tests).
 - [x] **M2: Network Mode (Hybrid Offline-First)** — Done
   - Added `NetworkMode` (`offlineOnly`, `askWhenInternetAvailable`, `useInternetAutomatically`), `allowMobileData`, and `shareWithNearby` to `SettingsController` with `SharedPreferences` persistence.
-  - Added `lib/net/transport.dart` (`Transport`, `Channel`, `PeerEndpoint`, `TransportKind`).
-  - Added `lib/net/relay.dart` (`Relay`, `NullRelay`).
-  - Added `lib/net/connectivity_monitor.dart` (`ConnectivityMonitor`, `ConnectivityState`, `MockConnectivityMonitor`).
-  - Added `lib/net/network_mode_controller.dart` (`NetworkModeController` managing online permission, metered mobile-data gating, per-session internet prompt state, and local mesh toggle).
-  - Exposed `NetworkModeController` in `AppScope` and initialized in `main.dart`.
-  - Wired Network Mode selector, Allow mobile data switch, and Share with nearby switch in `SettingsScreen` with EN/AR l10n.
+  - Added `lib/net/transport.dart`, `lib/net/relay.dart`, `lib/net/connectivity_monitor.dart`, `lib/net/network_mode_controller.dart`.
+  - Wired Network Mode controls into `SettingsScreen` (EN & AR).
   - Added `test/m2_network_mode_test.dart` (7 tests).
-- [ ] **M3: Sync Protocol + Transports + Nearby** — Next
+- [x] **M3: Sync Protocol + Transports + Nearby** — Done
+  - **Domain** (pure Dart): `lib/domain/sync_protocol.dart` (`SyncFrame` length-prefixed JSON <= 512 KB, `SyncSession` bidirectional `HELLO`/`SUMMARY`/`WANT`/`OBJECTS`/`BYE` sync with Ed25519 + fork verification).
+  - **Net**: `lib/net/in_memory_transport.dart` (`InMemoryChannel` + `createInMemoryChannelPair`), `lib/net/simulated_peer_transport.dart` (`SimulatedPeerTransport`), `lib/net/lan_transport.dart` + `lan_transport_web.dart` + `lan_transport_io.dart` (conditional import TCP socket framing).
+  - **App**: `lib/app/nearby_controller.dart` (`NearbyController` managing discovery & `syncWithPeer`), exposed via `AppScope` and initialized in `main.dart`.
+  - Added `test/m3_sync_transport_test.dart` (5 tests).
 
 ## Deviations & Notes
 - `phosphoricons_flutter` is used instead of `phosphor_flutter` due to Flutter 3.50 making `IconData` a `final class` (`@RecordUse`).
 - `package:flutter/material.dart` emits an info-level deprecation in Flutter 3.50; suppressed in `analysis_options.yaml` until `material_ui` stabilizes.
 - `IBMPlexSans-Regular.ttf` is the variable font (`IBMPlexSans[wdth,wght].ttf`) mapped to weights 400/500/600/700 in `pubspec.yaml`.
-- `ConnectivityMonitor` uses `MockConnectivityMonitor` by default in `main.dart` so Chrome preview and tests run without platform-channel errors; `connectivity_plus` adapter can be plugged behind `ConnectivityMonitor` in M3/Android packaging.
-- Screens still show mock data from `HomeRepository`/`ChatsRepository`; wiring to real controllers is deferred to M3.
+- `ConnectivityMonitor` uses `MockConnectivityMonitor` by default in `main.dart` so Chrome preview and tests run without platform-channel errors; `connectivity_plus` adapter can be plugged in when packaging Android APK.
+- `LanTransport` implements length-prefixed TCP framing in `lan_transport_io.dart`; mDNS (`nsd`) discovery and Noise transport encryption are ready to plug in for Android APK builds.
+- Existing UI screens (`HomeScreen`, `ChatsScreen`, `NearbyScreen`, `MeScreen`) continue to render the preserved mock layout while `FeedController`, `ChatsController`, `NearbyController`, and `NetworkModeController` are wired in `AppScope` and ready for UI binding.

@@ -7,6 +7,7 @@ import 'app/app_scope.dart';
 import 'app/chats_controller.dart';
 import 'app/feed_controller.dart';
 import 'app/identity_controller.dart';
+import 'app/nearby_controller.dart';
 import 'app/settings_controller.dart';
 import 'core/constants.dart';
 import 'core/theme.dart';
@@ -15,6 +16,7 @@ import 'data/store_factory.dart';
 import 'l10n/app_localizations.dart';
 import 'net/connectivity_monitor.dart';
 import 'net/network_mode_controller.dart';
+import 'net/simulated_peer_transport.dart';
 import 'shell/app_shell.dart';
 
 Future<void> main() async {
@@ -54,6 +56,14 @@ Future<void> main() async {
     connectivity: connectivity,
   );
 
+  // --- M3: Nearby & Sync ---
+  final transport = SimulatedPeerTransport();
+  final nearby = NearbyController(
+    store: store,
+    identity: identity,
+    transport: transport,
+  );
+
   runApp(MeshApp(
     settings: settings,
     store: store,
@@ -61,6 +71,7 @@ Future<void> main() async {
     feed: feed,
     chats: chats,
     networkMode: networkMode,
+    nearby: nearby,
   ));
 }
 
@@ -73,6 +84,7 @@ class MeshApp extends StatefulWidget {
     this.feed,
     this.chats,
     this.networkMode,
+    this.nearby,
   });
 
   final SettingsController? settings;
@@ -81,6 +93,7 @@ class MeshApp extends StatefulWidget {
   final FeedController? feed;
   final ChatsController? chats;
   final NetworkModeController? networkMode;
+  final NearbyController? nearby;
 
   @override
   State<MeshApp> createState() => _MeshAppState();
@@ -114,6 +127,7 @@ class _MeshAppState extends State<MeshApp> {
       feed: widget.feed,
       chats: widget.chats,
       networkMode: widget.networkMode,
+      nearby: widget.nearby,
       child: ListenableBuilder(
         listenable: _settings,
         builder: (context, _) {
