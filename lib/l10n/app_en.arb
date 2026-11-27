@@ -221,5 +221,12 @@
     "placeholders": {
       "peer": {"type": "String"}
     }
-  }
+  },
+
+  "voiceRoomSubtitle": "Live mesh audio · 24 kbps",
+  "voiceRoomEmpty": "Waiting for neighbors to join...",
+  "voiceMute": "Mute",
+  "voiceUnmute": "Unmute",
+  "voiceSpeaker": "Speaker",
+  "voiceLeave": "Leave"
 }

@@ -33,3 +33,13 @@ Recorded per spec instructions. These are decisions made when the spec was ambig
 13. **Chunk pipelining with automatic resume**: `SyncSession` requests missing chunks via `WANT_CHUNKS` and receives them as pipelined `BinaryChunkFrame`s. If a chunk is already stored locally, it is skipped (not re-requested). This supports resumable large file transfer across interrupted sessions.
 
 14. **SyncFrame max size upgraded to 2 MB**: Increased from 512 KB to 2 MB to accommodate OBJECTS frames containing multiple envelopes. Binary chunk data is transferred outside of JSON frames via `BinaryChunkFrame`, so the 2 MB limit only applies to JSON control frames.
+
+## M6
+
+15. **SimulatedVoiceAudioEngine for tests/web**: Voice calls use `SimulatedVoiceAudioEngine` (20ms timer emitting 60-byte zero-filled frames) in tests and Chrome preview. Native Opus codec binding via platform channel will replace it in M7 for Android builds.
+
+16. **VoiceCodecConfig 24 kbps / 20ms frames**: Default codec config matches Opus narrowband parameters (16kHz sample rate, 24kbps bitrate, 20ms frame duration, 60 bytes per frame). These are reasonable defaults for mesh voice over constrained links.
+
+17. **VoiceAudioFrame uses 0x02 tag**: Voice audio frames start with `0x02` after the 4-byte length prefix, distinct from `0x01` (BinaryChunkFrame) and `0x7B` (JSON SyncFrame). This allows multiplexing voice and data on the same channel.
+
+18. **Voice Room signaling is broadcast**: Room signaling frames (roomJoin, roomLeave, muteState) are broadcast to all room members via the shared Channel. There is no dedicated room server — every participant receives and processes all signals, consistent with the decentralized mesh architecture.

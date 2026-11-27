@@ -9,6 +9,7 @@ import 'app/feed_controller.dart';
 import 'app/identity_controller.dart';
 import 'app/nearby_controller.dart';
 import 'app/settings_controller.dart';
+import 'app/voice_controller.dart';
 import 'core/constants.dart';
 import 'core/theme.dart';
 import 'data/store.dart';
@@ -64,6 +65,9 @@ Future<void> main() async {
     transport: transport,
   );
 
+  // --- M6: Voice Calls & Rooms ---
+  final voice = VoiceController(identity: identity);
+
   runApp(MeshApp(
     settings: settings,
     store: store,
@@ -72,6 +76,7 @@ Future<void> main() async {
     chats: chats,
     networkMode: networkMode,
     nearby: nearby,
+    voice: voice,
   ));
 }
 
@@ -85,6 +90,7 @@ class MeshApp extends StatefulWidget {
     this.chats,
     this.networkMode,
     this.nearby,
+    this.voice,
   });
 
   final SettingsController? settings;
@@ -94,6 +100,7 @@ class MeshApp extends StatefulWidget {
   final ChatsController? chats;
   final NetworkModeController? networkMode;
   final NearbyController? nearby;
+  final VoiceController? voice;
 
   @override
   State<MeshApp> createState() => _MeshAppState();
@@ -128,6 +135,7 @@ class _MeshAppState extends State<MeshApp> {
       chats: widget.chats,
       networkMode: widget.networkMode,
       nearby: widget.nearby,
+      voice: widget.voice,
       child: ListenableBuilder(
         listenable: _settings,
         builder: (context, _) {

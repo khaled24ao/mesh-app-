@@ -307,59 +307,61 @@ class _NearbyDeviceRow extends StatelessWidget {
     return InkWell(
       onTap: onTap,
       child: Container(
-      height: 68,
-      padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
-      decoration: const BoxDecoration(
-        border: Border(bottom: BorderSide(color: AppColors.hairline, width: 1)),
-      ),
-      child: Row(
-        children: [
-          Avatar(
-            name: device.name,
-            size: 44,
-            icon: device.isHost ? PhosphorIconsRegular.hardDrives : null,
+        height: 68,
+        padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
+        decoration: const BoxDecoration(
+          border: Border(
+            bottom: BorderSide(color: AppColors.hairline, width: 1),
           ),
-          const SizedBox(width: AppSpacing.md),
-          Expanded(
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  device.name,
-                  style: AppText.listTitle,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                ),
-                const SizedBox(height: 2),
-                Text(
-                  device.subline,
-                  style: AppText.caption,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                ),
-              ],
+        ),
+        child: Row(
+          children: [
+            Avatar(
+              name: device.name,
+              size: 44,
+              icon: device.isHost ? PhosphorIconsRegular.hardDrives : null,
             ),
-          ),
-          const SizedBox(width: AppSpacing.sm),
-          if (isSyncing) ...[
-            const SizedBox(
-              width: 16,
-              height: 16,
-              child: CircularProgressIndicator(
-                strokeWidth: 2,
-                color: AppColors.accent,
+            const SizedBox(width: AppSpacing.md),
+            Expanded(
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    device.name,
+                    style: AppText.listTitle,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    device.subline,
+                    style: AppText.caption,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ],
               ),
             ),
             const SizedBox(width: AppSpacing.sm),
-          ] else if (device.isHost) ...[
-            const HostTag(),
-            const SizedBox(width: AppSpacing.sm),
+            if (isSyncing) ...[
+              const SizedBox(
+                width: 16,
+                height: 16,
+                child: CircularProgressIndicator(
+                  strokeWidth: 2,
+                  color: AppColors.accent,
+                ),
+              ),
+              const SizedBox(width: AppSpacing.sm),
+            ] else if (device.isHost) ...[
+              const HostTag(),
+              const SizedBox(width: AppSpacing.sm),
+            ],
+            SignalBars(level: device.signalLevel),
           ],
-          SignalBars(level: device.signalLevel),
-        ],
+        ),
       ),
-    ),
     );
   }
 }

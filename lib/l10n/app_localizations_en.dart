@@ -373,4 +373,22 @@ class SEn extends S {
   String syncedJustNow(String peer) {
     return 'Synced with $peer';
   }
+
+  @override
+  String get voiceRoomSubtitle => 'Live mesh audio · 24 kbps';
+
+  @override
+  String get voiceRoomEmpty => 'Waiting for neighbors to join...';
+
+  @override
+  String get voiceMute => 'Mute';
+
+  @override
+  String get voiceUnmute => 'Unmute';
+
+  @override
+  String get voiceSpeaker => 'Speaker';
+
+  @override
+  String get voiceLeave => 'Leave';
 }

@@ -1,8 +1,8 @@
 # Mesh — Milestone Status
 
 ## Current State
-- **Completed**: **M0 (Languages + Settings)**, **M1 (Core Domain, Identity & Storage)**, **M2 (Network Mode — Hybrid Offline-First)**, **M3 (Sync Protocol + Transports + Nearby)**, **M4 (Fast Binary Transfer + DTN Routing)**, and **M5 (UI Wiring + Composer)**.
-- `flutter analyze` = 0 issues, 85 tests passing (12 M0 + 42 M1 + 7 M2 + 5 M3 + 15 M4 + 4 M5, including smoke tests).
+- **Completed**: **M0 (Languages + Settings)**, **M1 (Core Domain, Identity & Storage)**, **M2 (Network Mode — Hybrid Offline-First)**, **M3 (Sync Protocol + Transports + Nearby)**, **M4 (Fast Binary Transfer + DTN Routing)**, **M5 (UI Wiring + Composer)**, and **M6 (Voice Calls & Voice Rooms)**.
+- `flutter analyze` = 0 issues, 91 tests passing (12 M0 + 42 M1 + 7 M2 + 5 M3 + 15 M4 + 4 M5 + 6 M6, including smoke tests).
 
 ## Milestones
 - [x] **M0: Languages + Settings** — Done
@@ -43,6 +43,13 @@
   - **MeScreen**: Wired to `IdentityController` (`displayName`, `handle`), `SettingsController.shareWithNearby`, and `FeedController` storage stats (`pinnedBytes`, `cachedBytes`, `clearDownloadedCache()`).
   - **L10n**: Added Composer, DM delivery, and Nearby sync strings in `app_en.arb` & `app_ar.arb`.
   - Added `test/m5_ui_wiring_test.dart` (4 widget tests).
+- [x] **M6: Voice Calls & Voice Rooms** — Done
+  - **Domain** (pure Dart): Added `lib/domain/voice_protocol.dart` (`VoiceCodecConfig` 16kHz/24kbps/20ms, `VoiceSignalFrame` length-prefixed JSON signaling for offer/answer/reject/hangup/roomJoin/roomLeave/muteState, `VoiceAudioFrame` zero-copy binary audio with `0x02` tag).
+  - **Net**: Added `lib/net/voice_transport.dart` (`VoiceAudioEngine` abstract interface, `SimulatedVoiceAudioEngine` for tests & Chrome preview with 20ms timer emitting 60-byte frames).
+  - **App**: Added `lib/app/voice_controller.dart` (full 1-on-1 call state machine: idle→ringingOut→ringingIn→connected→ended; Voice Rooms: joinRoom/leaveRoom/toggleMute/toggleSpeaker with `VoiceRoomParticipant` model; audio frame counters).
+  - **UI**: Added `lib/screens/chats/voice_room_sheet.dart` (bottom sheet with participant grid, mute/speaker toggle, leave button); wired Voice Room pill in `ChatsScreen`.
+  - **L10n**: Added `voiceRoomSubtitle`, `voiceRoomEmpty`, `voiceMute`, `voiceUnmute`, `voiceSpeaker`, `voiceLeave` in `app_en.arb` & `app_ar.arb`.
+  - Added `test/m6_voice_test.dart` (6 tests: signal/audio frame encoding, 1-on-1 call flow, voice room, widget test).
 
 ## Deviations & Notes
 - `phosphoricons_flutter` is used instead of `phosphor_flutter` due to Flutter 3.50 making `IconData` a `final class` (`@RecordUse`).

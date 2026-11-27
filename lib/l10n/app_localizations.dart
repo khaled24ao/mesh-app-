@@ -744,6 +744,42 @@ abstract class S {
   /// In en, this message translates to:
   /// **'Synced with {peer}'**
   String syncedJustNow(String peer);
+
+  /// No description provided for @voiceRoomSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Live mesh audio · 24 kbps'**
+  String get voiceRoomSubtitle;
+
+  /// No description provided for @voiceRoomEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'Waiting for neighbors to join...'**
+  String get voiceRoomEmpty;
+
+  /// No description provided for @voiceMute.
+  ///
+  /// In en, this message translates to:
+  /// **'Mute'**
+  String get voiceMute;
+
+  /// No description provided for @voiceUnmute.
+  ///
+  /// In en, this message translates to:
+  /// **'Unmute'**
+  String get voiceUnmute;
+
+  /// No description provided for @voiceSpeaker.
+  ///
+  /// In en, this message translates to:
+  /// **'Speaker'**
+  String get voiceSpeaker;
+
+  /// No description provided for @voiceLeave.
+  ///
+  /// In en, this message translates to:
+  /// **'Leave'**
+  String get voiceLeave;
 }
 
 class _SDelegate extends LocalizationsDelegate<S> {

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:phosphoricons_flutter/phosphoricons_flutter.dart';
+
 import '../../app/app_scope.dart';
 import '../../app/chats_controller.dart';
 import '../../core/constants.dart';
@@ -11,6 +12,7 @@ import '../../l10n/app_localizations.dart';
 import '../../widgets/avatar.dart';
 import '../../widgets/common_widgets.dart';
 import '../group_chat/group_chat_screen.dart';
+import 'voice_room_sheet.dart';
 
 class ChatsScreen extends StatefulWidget {
   const ChatsScreen({super.key});
@@ -53,6 +55,23 @@ class _ChatsScreenState extends State<ChatsScreen>
         transitionDuration: kRouteTransitionDuration,
         pageBuilder: (context, _, _) => const GroupChatScreen(),
       ),
+    );
+  }
+
+  void _openVoiceRoom() {
+    if (AppScope.voiceOf(context) == null) {
+      showComingSoonSheet(context);
+      return;
+    }
+    showModalBottomSheet<void>(
+      context: context,
+      backgroundColor: AppColors.surface,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(
+          top: Radius.circular(AppRadii.sheetTop),
+        ),
+      ),
+      builder: (_) => const VoiceRoomSheet(),
     );
   }
 
@@ -112,9 +131,12 @@ class _ChatsScreenState extends State<ChatsScreen>
                 final item = around[index];
                 if (item.isVoiceRoom) {
                   return Padding(
-                    padding: const EdgeInsetsDirectional.only(end: AppSpacing.md),
+                    padding: const EdgeInsetsDirectional.only(
+                      end: AppSpacing.md,
+                    ),
                     child: GestureDetector(
-                      onTap: () => showComingSoonSheet(context),
+                      key: const Key('voice_room_pill'),
+                      onTap: _openVoiceRoom,
                       child: Column(
                         mainAxisAlignment: MainAxisAlignment.center,
                         children: [
@@ -125,7 +147,9 @@ class _ChatsScreenState extends State<ChatsScreen>
                             ),
                             decoration: BoxDecoration(
                               color: AppColors.surface,
-                              borderRadius: BorderRadius.circular(AppRadii.pill),
+                              borderRadius: BorderRadius.circular(
+                                AppRadii.pill,
+                              ),
                               border: Border.all(
                                 color: AppColors.accent,
                                 width: 1.5,
@@ -157,7 +181,9 @@ class _ChatsScreenState extends State<ChatsScreen>
                           const SizedBox(height: 6),
                           Text(
                             s.voiceRoom,
-                            style: AppText.micro.copyWith(color: AppColors.paper),
+                            style: AppText.micro.copyWith(
+                              color: AppColors.paper,
+                            ),
                           ),
                         ],
                       ),
@@ -184,7 +210,9 @@ class _ChatsScreenState extends State<ChatsScreen>
                           const SizedBox(height: 6),
                           Text(
                             item.name,
-                            style: AppText.micro.copyWith(color: AppColors.paper),
+                            style: AppText.micro.copyWith(
+                              color: AppColors.paper,
+                            ),
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                           ),
@@ -206,7 +234,9 @@ class _ChatsScreenState extends State<ChatsScreen>
             return _ChatThreadRow(
               thread: t,
               isDelivered: isDelivered,
-              onTap: t.isGroup ? _openGroupChat : () => showComingSoonSheet(context),
+              onTap: t.isGroup
+                  ? _openGroupChat
+                  : () => showComingSoonSheet(context),
             );
           },
         ),
@@ -268,7 +298,8 @@ class _ChatThreadRow extends StatelessWidget {
               size: 48,
               ringState: thread.ringState,
               showOnlineDot:
-                  thread.ringState == AvatarRingState.inRange && !thread.isPinned,
+                  thread.ringState == AvatarRingState.inRange &&
+                  !thread.isPinned,
               icon: thread.isPinned ? PhosphorIconsRegular.hardDrives : null,
             ),
             const SizedBox(width: AppSpacing.md),
@@ -345,7 +376,8 @@ class _ChatThreadRow extends StatelessWidget {
                     applyDigits(
                       thread.time,
                       digitMode: AppScope.settingsOf(context).digitMode,
-                      languageCode: Localizations.localeOf(context).languageCode,
+                      languageCode: Localizations.localeOf(context)
+                          .languageCode,
                     ),
                     style: AppText.micro,
                   ),
@@ -364,7 +396,8 @@ class _ChatThreadRow extends StatelessWidget {
                       formatNumber(
                         thread.unreadCount,
                         digitMode: AppScope.settingsOf(context).digitMode,
-                        languageCode: Localizations.localeOf(context).languageCode,
+                        languageCode: Localizations.localeOf(context)
+                            .languageCode,
                       ),
                       style: AppText.bubbleTime.copyWith(
                         color: AppColors.ink,

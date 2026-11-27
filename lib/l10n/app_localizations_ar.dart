@@ -369,4 +369,22 @@ class SAr extends S {
   String syncedJustNow(String peer) {
     return 'اتزامن مع $peer';
   }
+
+  @override
+  String get voiceRoomSubtitle => 'صوت مباشر على الشبكة · 24 kbps';
+
+  @override
+  String get voiceRoomEmpty => 'مستنيين الجيران يدخلوا...';
+
+  @override
+  String get voiceMute => 'كتم';
+
+  @override
+  String get voiceUnmute => 'فتح المايك';
+
+  @override
+  String get voiceSpeaker => 'السماعة';
+
+  @override
+  String get voiceLeave => 'خروج';
 }

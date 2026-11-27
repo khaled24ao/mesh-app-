@@ -221,5 +221,12 @@
     "placeholders": {
       "peer": {"type": "String"}
     }
-  }
+  },
+
+  "voiceRoomSubtitle": "صوت مباشر على الشبكة · 24 kbps",
+  "voiceRoomEmpty": "مستنيين الجيران يدخلوا...",
+  "voiceMute": "كتم",
+  "voiceUnmute": "فتح المايك",
+  "voiceSpeaker": "السماعة",
+  "voiceLeave": "خروج"
 }
