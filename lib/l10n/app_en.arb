@@ -1,0 +1,203 @@
+{
+  "@@locale": "en",
+
+  "appName": "Mesh",
+
+  "navHome": "Home",
+  "navReels": "Reels",
+  "navChats": "Messages",
+  "navNearby": "Nearby",
+  "navMe": "Me",
+
+  "comingSoon": "Coming Soon",
+  "comingSoonSub": "This feature is still being prepared and will be available in the next update.",
+  "hostTag": "Host",
+  "searchHint": "Search here...",
+
+  "homeTitle": "Home",
+  "syncDefault": "Synced with {count} nearby · {time} ago",
+  "@syncDefault": {
+    "placeholders": {
+      "count": {"type": "int"},
+      "time": {"type": "String"}
+    }
+  },
+  "syncNow": "Synced with {count} nearby · now",
+  "@syncNow": {
+    "placeholders": {
+      "count": {"type": "int"}
+    }
+  },
+  "yourStory": "Your story",
+  "replyHint": "Send a reply",
+  "commentsSheetTitle": "Comments",
+  "commentsSheetSub": "No new comments right now — this is a preview.",
+  "viewComments": "View {count} comments",
+  "@viewComments": {
+    "placeholders": {
+      "count": {"type": "int"}
+    }
+  },
+  "likesCount": "{count} likes",
+  "@likesCount": {
+    "placeholders": {
+      "count": {"type": "int"}
+    }
+  },
+  "nearbySource": "At {count} nearby",
+  "@nearbySource": {
+    "placeholders": {
+      "count": {"type": "int"}
+    }
+  },
+
+  "follow": "Follow",
+  "following": "Following",
+  "save": "Save",
+  "saved": "Saved",
+
+  "videosTitle": "Videos",
+  "downloaded": "Downloaded",
+
+  "chatsTitle": "Messages",
+  "voiceRoom": "Voice Room",
+  "voiceRoomCount": "{count} inside",
+  "@voiceRoomCount": {
+    "placeholders": {
+      "count": {"type": "int"}
+    }
+  },
+
+  "groupChatTitle": "Building Group",
+  "groupChatSub": "{members} members · {nearby} nearby now",
+  "@groupChatSub": {
+    "placeholders": {
+      "members": {"type": "int"},
+      "nearby": {"type": "int"}
+    }
+  },
+  "today": "Today",
+  "typeMessage": "Type a message",
+  "replyTo": "Reply to",
+  "systemConnectedHost": "Connected to building host",
+
+  "nearbyTitle": "Nearby",
+  "nearbySubtitle": "{devices} devices in range · {hosts} hosts",
+  "@nearbySubtitle": {
+    "placeholders": {
+      "devices": {"type": "int"},
+      "hosts": {"type": "int"}
+    }
+  },
+  "filterAll": "All {count}",
+  "@filterAll": {
+    "placeholders": {
+      "count": {"type": "int"}
+    }
+  },
+  "filterHosts": "Hosts {count}",
+  "@filterHosts": {
+    "placeholders": {
+      "count": {"type": "int"}
+    }
+  },
+  "filterSharing": "Sharing {count}",
+  "@filterSharing": {
+    "placeholders": {
+      "count": {"type": "int"}
+    }
+  },
+  "lastSyncFooter": "Last sync: {time} ago",
+  "@lastSyncFooter": {
+    "placeholders": {
+      "time": {"type": "String"}
+    }
+  },
+
+  "meTitle": "Me",
+  "editProfile": "Edit",
+  "networkSection": "Network",
+  "shareVideosTitle": "Share my videos with nearby",
+  "runBackgroundTitle": "Run in background",
+  "hostModeTitle": "Host mode",
+  "hostModeSub": "Leave the phone on the charger and it will serve the area",
+  "statDevices": "Devices",
+  "statSharedToday": "Shared today",
+  "statBattery": "Battery",
+  "storageSummary": "{used} of {total}GB",
+  "@storageSummary": {
+    "placeholders": {
+      "used": {"type": "String"},
+      "total": {"type": "int"}
+    }
+  },
+  "clearDownloaded": "Clear downloaded from others",
+  "clearDownloadedDone": "Downloaded files from others have been cleared",
+  "myUploadsTitle": "My videos",
+
+  "courierFrom": "Arrived from {city} by train",
+  "@courierFrom": {
+    "placeholders": {
+      "city": {"type": "String"}
+    }
+  },
+
+  "relativeMinutes": "{count}m ago",
+  "@relativeMinutes": {
+    "placeholders": {
+      "count": {"type": "int"}
+    }
+  },
+  "relativeHours": "{count}h ago",
+  "@relativeHours": {
+    "placeholders": {
+      "count": {"type": "int"}
+    }
+  },
+  "relativeDays": "{count}d ago",
+  "@relativeDays": {
+    "placeholders": {
+      "count": {"type": "int"}
+    }
+  },
+  "relativeNow": "now",
+  "relativeYesterday": "Yesterday",
+
+  "settingsTitle": "Settings",
+  "settingsLanguage": "Language",
+  "settingsLanguageSub": "App language",
+  "settingsDigits": "Digits",
+  "settingsDigitsSub": "Number format",
+  "settingsTextSize": "Text size",
+  "settingsTextSizeSub": "Adjust reading size",
+  "settingsAppearance": "Appearance",
+  "settingsNotifications": "Notifications",
+  "settingsPrivacy": "Privacy",
+  "settingsStorage": "Storage",
+  "settingsAbout": "About",
+  "settingsDeleteAll": "Delete all local data",
+  "settingsDeleteAllConfirm": "This will delete all your data on this device. Are you sure?",
+  "settingsDeleteAllConfirmBtn": "Delete everything",
+  "settingsCancel": "Cancel",
+
+  "languageSystem": "System",
+  "languageArabic": "العربية",
+  "languageEnglish": "English",
+
+  "digitsWestern": "0-9",
+  "digitsArabicIndic": "٠-٩",
+  "digitsFollowLang": "Follow language",
+
+  "textSizeSmall": "Small",
+  "textSizeMedium": "Medium",
+  "textSizeLarge": "Large",
+  "textSizeXLarge": "X-Large",
+
+  "categoryAll": "All",
+  "categoryShortFilms": "Short Films",
+  "categorySports": "Sports",
+  "categoryEducation": "Education",
+  "categoryKitchen": "Kitchen",
+
+  "comingSoonTag": "coming soon"
+}

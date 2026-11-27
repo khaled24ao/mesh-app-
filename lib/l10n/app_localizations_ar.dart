@@ -1,0 +1,325 @@
+// ignore: unused_import
+import 'package:intl/intl.dart' as intl;
+
+import 'app_localizations.dart';
+
+// ignore_for_file: type=lint
+
+/// The translations for Arabic (`ar`).
+class SAr extends S {
+  SAr([String locale = 'ar']) : super(locale);
+
+  @override
+  String get appName => 'Mesh';
+
+  @override
+  String get navHome => 'الرئيسية';
+
+  @override
+  String get navReels => 'ريلز';
+
+  @override
+  String get navChats => 'الرسايل';
+
+  @override
+  String get navNearby => 'القريبين';
+
+  @override
+  String get navMe => 'أنا';
+
+  @override
+  String get comingSoon => 'قريبًا';
+
+  @override
+  String get comingSoonSub => 'الميزة دي لسه بتتجهز وهتنزل في التحديث الجاي.';
+
+  @override
+  String get hostTag => 'هوست';
+
+  @override
+  String get searchHint => 'دور هنا...';
+
+  @override
+  String get homeTitle => 'الرئيسية';
+
+  @override
+  String syncDefault(int count, String time) {
+    return 'متزامن مع $count قريبين · من $time';
+  }
+
+  @override
+  String syncNow(int count) {
+    return 'متزامن مع $count قريبين · الآن';
+  }
+
+  @override
+  String get yourStory => 'قصتك';
+
+  @override
+  String get replyHint => 'ابعت رد';
+
+  @override
+  String get commentsSheetTitle => 'التعليقات';
+
+  @override
+  String get commentsSheetSub => 'مفيش تعليقات جديدة دلوقتي — ده عرض مبدئي.';
+
+  @override
+  String viewComments(int count) {
+    return 'عرض $count تعليق';
+  }
+
+  @override
+  String likesCount(int count) {
+    return '$count إعجاب';
+  }
+
+  @override
+  String nearbySource(int count) {
+    return 'عند $count قريبين منك';
+  }
+
+  @override
+  String get follow => 'متابعة';
+
+  @override
+  String get following => 'بتتابع';
+
+  @override
+  String get save => 'حفظ';
+
+  @override
+  String get saved => 'اتحفظ';
+
+  @override
+  String get videosTitle => 'فيديوهات';
+
+  @override
+  String get downloaded => 'محمّل';
+
+  @override
+  String get chatsTitle => 'الرسايل';
+
+  @override
+  String get voiceRoom => 'غرفة صوتية';
+
+  @override
+  String voiceRoomCount(int count) {
+    return '$count جوّه';
+  }
+
+  @override
+  String get groupChatTitle => 'جروب العمارة';
+
+  @override
+  String groupChatSub(int members, int nearby) {
+    return '$members عضو · $nearby قريبين دلوقتي';
+  }
+
+  @override
+  String get today => 'النهاردة';
+
+  @override
+  String get typeMessage => 'اكتب رسالة';
+
+  @override
+  String get replyTo => 'رد على';
+
+  @override
+  String get systemConnectedHost => 'اتوصّل بهوست العمارة';
+
+  @override
+  String get nearbyTitle => 'القريبين';
+
+  @override
+  String nearbySubtitle(int devices, int hosts) {
+    return '$devices أجهزة في المدى · $hosts هوست';
+  }
+
+  @override
+  String filterAll(int count) {
+    return 'الكل $count';
+  }
+
+  @override
+  String filterHosts(int count) {
+    return 'هوست $count';
+  }
+
+  @override
+  String filterSharing(int count) {
+    return 'بيشاركوا $count';
+  }
+
+  @override
+  String lastSyncFooter(String time) {
+    return 'آخر مزامنة: من $time';
+  }
+
+  @override
+  String get meTitle => 'أنا';
+
+  @override
+  String get editProfile => 'تعديل';
+
+  @override
+  String get networkSection => 'الشبكة';
+
+  @override
+  String get shareVideosTitle => 'شارك فيديوهاتي مع القريبين';
+
+  @override
+  String get runBackgroundTitle => 'اشتغل في الخلفية';
+
+  @override
+  String get hostModeTitle => 'وضع الهوست';
+
+  @override
+  String get hostModeSub => 'سيب الموبايل على الشاحن وهو هيخدم المنطقة';
+
+  @override
+  String get statDevices => 'أجهزة';
+
+  @override
+  String get statSharedToday => 'اتشاركت النهاردة';
+
+  @override
+  String get statBattery => 'البطارية';
+
+  @override
+  String storageSummary(String used, int total) {
+    return '$used من ${total}GB';
+  }
+
+  @override
+  String get clearDownloaded => 'امسح اللي حمّلته من غيري';
+
+  @override
+  String get clearDownloadedDone => 'تم مسح الملفات المحمّلة من غيرك';
+
+  @override
+  String get myUploadsTitle => 'فيديوهاتي';
+
+  @override
+  String courierFrom(String city) {
+    return 'وصل من $city بالقطر';
+  }
+
+  @override
+  String relativeMinutes(int count) {
+    return 'من $count دقايق';
+  }
+
+  @override
+  String relativeHours(int count) {
+    return 'من $count ساعات';
+  }
+
+  @override
+  String relativeDays(int count) {
+    return 'من $count يوم';
+  }
+
+  @override
+  String get relativeNow => 'دلوقتي';
+
+  @override
+  String get relativeYesterday => 'امبارح';
+
+  @override
+  String get settingsTitle => 'الإعدادات';
+
+  @override
+  String get settingsLanguage => 'اللغة';
+
+  @override
+  String get settingsLanguageSub => 'لغة التطبيق';
+
+  @override
+  String get settingsDigits => 'الأرقام';
+
+  @override
+  String get settingsDigitsSub => 'شكل الأرقام';
+
+  @override
+  String get settingsTextSize => 'حجم الخط';
+
+  @override
+  String get settingsTextSizeSub => 'ظبط حجم القراية';
+
+  @override
+  String get settingsAppearance => 'المظهر';
+
+  @override
+  String get settingsNotifications => 'الإشعارات';
+
+  @override
+  String get settingsPrivacy => 'الخصوصية';
+
+  @override
+  String get settingsStorage => 'التخزين';
+
+  @override
+  String get settingsAbout => 'عن التطبيق';
+
+  @override
+  String get settingsDeleteAll => 'امسح كل البيانات';
+
+  @override
+  String get settingsDeleteAllConfirm =>
+      'ده هيمسح كل بياناتك على الموبايل ده. متأكد؟';
+
+  @override
+  String get settingsDeleteAllConfirmBtn => 'امسح كل حاجة';
+
+  @override
+  String get settingsCancel => 'إلغاء';
+
+  @override
+  String get languageSystem => 'النظام';
+
+  @override
+  String get languageArabic => 'العربية';
+
+  @override
+  String get languageEnglish => 'English';
+
+  @override
+  String get digitsWestern => '0-9';
+
+  @override
+  String get digitsArabicIndic => '٠-٩';
+
+  @override
+  String get digitsFollowLang => 'حسب اللغة';
+
+  @override
+  String get textSizeSmall => 'صغير';
+
+  @override
+  String get textSizeMedium => 'متوسط';
+
+  @override
+  String get textSizeLarge => 'كبير';
+
+  @override
+  String get textSizeXLarge => 'كبير جدًا';
+
+  @override
+  String get categoryAll => 'الكل';
+
+  @override
+  String get categoryShortFilms => 'أفلام قصيرة';
+
+  @override
+  String get categorySports => 'كورة';
+
+  @override
+  String get categoryEducation => 'تعليم';
+
+  @override
+  String get categoryKitchen => 'مطبخ';
+
+  @override
+  String get comingSoonTag => 'قريبًا';
+}

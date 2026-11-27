@@ -1,0 +1,385 @@
+import 'package:flutter/material.dart';
+import 'package:phosphoricons_flutter/phosphoricons_flutter.dart';
+import '../../app/app_scope.dart';
+import '../../core/constants.dart';
+import '../../core/formatting.dart';
+import '../../core/theme.dart';
+import '../../data/mock_data.dart';
+import '../../l10n/app_localizations.dart';
+import '../../widgets/avatar.dart';
+import '../../widgets/common_widgets.dart';
+import '../../widgets/media_thumb.dart';
+import '../settings/settings_screen.dart';
+
+class MeScreen extends StatefulWidget {
+  const MeScreen({super.key});
+
+  @override
+  State<MeScreen> createState() => _MeScreenState();
+}
+
+class _MeScreenState extends State<MeScreen> with AutomaticKeepAliveClientMixin {
+  bool _shareWithNearby = true;
+  bool _runInBackground = true;
+  bool _hostMode = false;
+  double _downloadedGb = MeRepository.downloadedFromOthersGb;
+
+  @override
+  bool get wantKeepAlive => true;
+
+  void _clearDownloaded() {
+    setState(() {
+      _downloadedGb = 0.0;
+    });
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(S.of(context).clearDownloadedDone),
+        backgroundColor: AppColors.surface,
+      ),
+    );
+  }
+
+  void _openSettings() {
+    Navigator.of(context).push(
+      PageRouteBuilder<void>(
+        transitionDuration: kRouteTransitionDuration,
+        pageBuilder: (context, _, _) => const SettingsScreen(),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    super.build(context);
+    final s = S.of(context);
+    final settings = AppScope.settingsOf(context);
+    final lang = Localizations.localeOf(context).languageCode;
+    final topPad = MediaQuery.paddingOf(context).top;
+    final uploads = MeRepository.getMyUploads();
+    final usedTotal = MeRepository.myVideosGb + _downloadedGb;
+    final myRatio = MeRepository.myVideosGb / MeRepository.totalStorageGb;
+    final othersRatio = _downloadedGb / MeRepository.totalStorageGb;
+    final batteryColor = MeRepository.batteryPercent < 20
+        ? AppColors.alert
+        : AppColors.paper;
+
+    return CustomScrollView(
+      slivers: [
+        SliverToBoxAdapter(
+          child: Padding(
+            padding: EdgeInsets.fromLTRB(
+              AppSpacing.lg,
+              topPad + AppSpacing.md,
+              AppSpacing.lg,
+              AppSpacing.md,
+            ),
+            child: Row(
+              children: [
+                Expanded(child: ScreenTitle(s.meTitle)),
+                IconButton(
+                  key: const Key('me_settings_btn'),
+                  onPressed: _openSettings,
+                  icon: const Icon(
+                    PhosphorIconsRegular.gearSix,
+                    size: 24,
+                    color: AppColors.paper,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+        SliverToBoxAdapter(
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(
+              AppSpacing.lg,
+              AppSpacing.xs,
+              AppSpacing.lg,
+              AppSpacing.lg,
+            ),
+            child: Container(
+              padding: const EdgeInsets.all(AppSpacing.lg),
+              decoration: BoxDecoration(
+                color: AppColors.surface,
+                borderRadius: BorderRadius.circular(AppRadii.card),
+                border: Border.all(color: AppColors.hairline, width: 1),
+              ),
+              child: Row(
+                children: [
+                  const Avatar(
+                    name: MeRepository.name,
+                    size: 64,
+                    showOnlineDot: true,
+                  ),
+                  const SizedBox(width: AppSpacing.md),
+                  const Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(MeRepository.name, style: AppText.profileName),
+                        Text(MeRepository.handle, style: AppText.secondary),
+                      ],
+                    ),
+                  ),
+                  GestureDetector(
+                    onTap: () => showComingSoonSheet(context),
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: AppSpacing.lg,
+                        vertical: 8,
+                      ),
+                      decoration: BoxDecoration(
+                        color: AppColors.raised,
+                        borderRadius: BorderRadius.circular(AppRadii.pill),
+                        border: Border.all(color: AppColors.hairline, width: 1),
+                      ),
+                      child: Text(
+                        s.editProfile,
+                        style: AppText.secondaryPaper,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+        SliverToBoxAdapter(
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(
+              AppSpacing.lg,
+              AppSpacing.xs,
+              AppSpacing.lg,
+              AppSpacing.sm,
+            ),
+            child: Text(s.networkSection, style: AppText.caption),
+          ),
+        ),
+        SliverToBoxAdapter(
+          child: Container(
+            margin: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
+            decoration: BoxDecoration(
+              color: AppColors.surface,
+              borderRadius: BorderRadius.circular(AppRadii.card),
+              border: Border.all(color: AppColors.hairline, width: 1),
+            ),
+            child: Column(
+              children: [
+                SectionRow(
+                  title: s.shareVideosTitle,
+                  value: _shareWithNearby,
+                  onChanged: (v) => setState(() => _shareWithNearby = v),
+                ),
+                SectionRow(
+                  title: s.runBackgroundTitle,
+                  value: _runInBackground,
+                  onChanged: (v) => setState(() => _runInBackground = v),
+                ),
+                SectionRow(
+                  title: s.hostModeTitle,
+                  subtitle: s.hostModeSub,
+                  value: _hostMode,
+                  showDivider: false,
+                  onChanged: (v) => setState(() => _hostMode = v),
+                ),
+              ],
+            ),
+          ),
+        ),
+        SliverToBoxAdapter(
+          child: Container(
+            padding: const EdgeInsets.symmetric(vertical: AppSpacing.lg),
+            decoration: const BoxDecoration(
+              border: Border(
+                bottom: BorderSide(color: AppColors.hairline, width: 1),
+              ),
+            ),
+            child: Row(
+              children: [
+                Expanded(
+                  child: _StatColumn(
+                    value: formatNumber(
+                      MeRepository.deviceCount,
+                      digitMode: settings.digitMode,
+                      languageCode: lang,
+                    ),
+                    label: s.statDevices,
+                  ),
+                ),
+                Container(width: 1, height: 32, color: AppColors.hairline),
+                Expanded(
+                  child: _StatColumn(
+                    value: applyDigits(
+                      MeRepository.sharedToday,
+                      digitMode: settings.digitMode,
+                      languageCode: lang,
+                    ),
+                    label: s.statSharedToday,
+                  ),
+                ),
+                Container(width: 1, height: 32, color: AppColors.hairline),
+                Expanded(
+                  child: _StatColumn(
+                    value: '${formatNumber(MeRepository.batteryPercent, digitMode: settings.digitMode, languageCode: lang)}%',
+                    label: s.statBattery,
+                    valueColor: batteryColor,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+        SliverToBoxAdapter(
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(
+              AppSpacing.lg,
+              AppSpacing.lg,
+              AppSpacing.lg,
+              AppSpacing.sm,
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                ClipRRect(
+                  borderRadius: BorderRadius.circular(AppRadii.pill),
+                  child: SizedBox(
+                    height: 8,
+                    child: Row(
+                      children: [
+                        Expanded(
+                          flex: (myRatio * 1000).round().clamp(1, 1000),
+                          child: Container(color: AppColors.accent),
+                        ),
+                        if (_downloadedGb > 0)
+                          Expanded(
+                            flex: (othersRatio * 1000).round().clamp(1, 1000),
+                            child: Container(
+                              color: AppColors.paper.withValues(alpha: 0.30),
+                            ),
+                          ),
+                        Expanded(
+                          flex: ((1.0 - myRatio - othersRatio) * 1000)
+                              .round()
+                              .clamp(1, 1000),
+                          child: Container(color: AppColors.hairline),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+                const SizedBox(height: AppSpacing.sm),
+                Text(
+                  applyDigits(
+                    s.storageSummary(
+                      usedTotal.toStringAsFixed(1),
+                      MeRepository.totalStorageGb.round(),
+                    ),
+                    digitMode: settings.digitMode,
+                    languageCode: lang,
+                  ),
+                  style: AppText.caption,
+                ),
+              ],
+            ),
+          ),
+        ),
+        SliverToBoxAdapter(
+          child: SectionRow(
+            title: s.clearDownloaded,
+            onTap: _clearDownloaded,
+            trailing: const DirectionalIcon(
+              PhosphorIconsRegular.caretRight,
+              size: 18,
+              color: AppColors.muted,
+            ),
+          ),
+        ),
+        SliverToBoxAdapter(
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(
+              AppSpacing.lg,
+              AppSpacing.lg,
+              AppSpacing.lg,
+              AppSpacing.sm,
+            ),
+            child: Text(s.myUploadsTitle, style: AppText.caption),
+          ),
+        ),
+        SliverPadding(
+          padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
+          sliver: SliverGrid.builder(
+            gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+              crossAxisCount: 3,
+              mainAxisSpacing: 2,
+              crossAxisSpacing: 2,
+              childAspectRatio: 9 / 16,
+            ),
+            itemCount: uploads.length,
+            itemBuilder: (context, index) {
+              final u = uploads[index];
+              return MediaThumb(
+                seed: u.mediaSeed,
+                borderRadius: 4,
+                child: PositionedDirectional(
+                  bottom: 6,
+                  start: 6,
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      const Icon(
+                        PhosphorIconsRegular.play,
+                        size: 12,
+                        color: AppColors.paper,
+                      ),
+                      const SizedBox(width: 3),
+                      Text(
+                        applyDigits(
+                          u.viewsLabel,
+                          digitMode: settings.digitMode,
+                          languageCode: lang,
+                        ),
+                        style: AppText.bubbleTime.copyWith(
+                          color: AppColors.paper,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              );
+            },
+          ),
+        ),
+        const SliverToBoxAdapter(child: SizedBox(height: AppSpacing.xl)),
+      ],
+    );
+  }
+}
+
+class _StatColumn extends StatelessWidget {
+  const _StatColumn({
+    required this.value,
+    required this.label,
+    this.valueColor,
+  });
+
+  final String value;
+  final String label;
+  final Color? valueColor;
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      children: [
+        Text(
+          value,
+          style: AppText.itemTitle.copyWith(
+            color: valueColor ?? AppColors.paper,
+          ),
+        ),
+        const SizedBox(height: 2),
+        Text(label, style: AppText.micro),
+      ],
+    );
+  }
+}

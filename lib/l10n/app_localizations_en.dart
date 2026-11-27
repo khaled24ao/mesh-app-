@@ -1,0 +1,329 @@
+// ignore: unused_import
+import 'package:intl/intl.dart' as intl;
+
+import 'app_localizations.dart';
+
+// ignore_for_file: type=lint
+
+/// The translations for English (`en`).
+class SEn extends S {
+  SEn([String locale = 'en']) : super(locale);
+
+  @override
+  String get appName => 'Mesh';
+
+  @override
+  String get navHome => 'Home';
+
+  @override
+  String get navReels => 'Reels';
+
+  @override
+  String get navChats => 'Messages';
+
+  @override
+  String get navNearby => 'Nearby';
+
+  @override
+  String get navMe => 'Me';
+
+  @override
+  String get comingSoon => 'Coming Soon';
+
+  @override
+  String get comingSoonSub =>
+      'This feature is still being prepared and will be available in the next update.';
+
+  @override
+  String get hostTag => 'Host';
+
+  @override
+  String get searchHint => 'Search here...';
+
+  @override
+  String get homeTitle => 'Home';
+
+  @override
+  String syncDefault(int count, String time) {
+    return 'Synced with $count nearby · $time ago';
+  }
+
+  @override
+  String syncNow(int count) {
+    return 'Synced with $count nearby · now';
+  }
+
+  @override
+  String get yourStory => 'Your story';
+
+  @override
+  String get replyHint => 'Send a reply';
+
+  @override
+  String get commentsSheetTitle => 'Comments';
+
+  @override
+  String get commentsSheetSub =>
+      'No new comments right now — this is a preview.';
+
+  @override
+  String viewComments(int count) {
+    return 'View $count comments';
+  }
+
+  @override
+  String likesCount(int count) {
+    return '$count likes';
+  }
+
+  @override
+  String nearbySource(int count) {
+    return 'At $count nearby';
+  }
+
+  @override
+  String get follow => 'Follow';
+
+  @override
+  String get following => 'Following';
+
+  @override
+  String get save => 'Save';
+
+  @override
+  String get saved => 'Saved';
+
+  @override
+  String get videosTitle => 'Videos';
+
+  @override
+  String get downloaded => 'Downloaded';
+
+  @override
+  String get chatsTitle => 'Messages';
+
+  @override
+  String get voiceRoom => 'Voice Room';
+
+  @override
+  String voiceRoomCount(int count) {
+    return '$count inside';
+  }
+
+  @override
+  String get groupChatTitle => 'Building Group';
+
+  @override
+  String groupChatSub(int members, int nearby) {
+    return '$members members · $nearby nearby now';
+  }
+
+  @override
+  String get today => 'Today';
+
+  @override
+  String get typeMessage => 'Type a message';
+
+  @override
+  String get replyTo => 'Reply to';
+
+  @override
+  String get systemConnectedHost => 'Connected to building host';
+
+  @override
+  String get nearbyTitle => 'Nearby';
+
+  @override
+  String nearbySubtitle(int devices, int hosts) {
+    return '$devices devices in range · $hosts hosts';
+  }
+
+  @override
+  String filterAll(int count) {
+    return 'All $count';
+  }
+
+  @override
+  String filterHosts(int count) {
+    return 'Hosts $count';
+  }
+
+  @override
+  String filterSharing(int count) {
+    return 'Sharing $count';
+  }
+
+  @override
+  String lastSyncFooter(String time) {
+    return 'Last sync: $time ago';
+  }
+
+  @override
+  String get meTitle => 'Me';
+
+  @override
+  String get editProfile => 'Edit';
+
+  @override
+  String get networkSection => 'Network';
+
+  @override
+  String get shareVideosTitle => 'Share my videos with nearby';
+
+  @override
+  String get runBackgroundTitle => 'Run in background';
+
+  @override
+  String get hostModeTitle => 'Host mode';
+
+  @override
+  String get hostModeSub =>
+      'Leave the phone on the charger and it will serve the area';
+
+  @override
+  String get statDevices => 'Devices';
+
+  @override
+  String get statSharedToday => 'Shared today';
+
+  @override
+  String get statBattery => 'Battery';
+
+  @override
+  String storageSummary(String used, int total) {
+    return '$used of ${total}GB';
+  }
+
+  @override
+  String get clearDownloaded => 'Clear downloaded from others';
+
+  @override
+  String get clearDownloadedDone =>
+      'Downloaded files from others have been cleared';
+
+  @override
+  String get myUploadsTitle => 'My videos';
+
+  @override
+  String courierFrom(String city) {
+    return 'Arrived from $city by train';
+  }
+
+  @override
+  String relativeMinutes(int count) {
+    return '${count}m ago';
+  }
+
+  @override
+  String relativeHours(int count) {
+    return '${count}h ago';
+  }
+
+  @override
+  String relativeDays(int count) {
+    return '${count}d ago';
+  }
+
+  @override
+  String get relativeNow => 'now';
+
+  @override
+  String get relativeYesterday => 'Yesterday';
+
+  @override
+  String get settingsTitle => 'Settings';
+
+  @override
+  String get settingsLanguage => 'Language';
+
+  @override
+  String get settingsLanguageSub => 'App language';
+
+  @override
+  String get settingsDigits => 'Digits';
+
+  @override
+  String get settingsDigitsSub => 'Number format';
+
+  @override
+  String get settingsTextSize => 'Text size';
+
+  @override
+  String get settingsTextSizeSub => 'Adjust reading size';
+
+  @override
+  String get settingsAppearance => 'Appearance';
+
+  @override
+  String get settingsNotifications => 'Notifications';
+
+  @override
+  String get settingsPrivacy => 'Privacy';
+
+  @override
+  String get settingsStorage => 'Storage';
+
+  @override
+  String get settingsAbout => 'About';
+
+  @override
+  String get settingsDeleteAll => 'Delete all local data';
+
+  @override
+  String get settingsDeleteAllConfirm =>
+      'This will delete all your data on this device. Are you sure?';
+
+  @override
+  String get settingsDeleteAllConfirmBtn => 'Delete everything';
+
+  @override
+  String get settingsCancel => 'Cancel';
+
+  @override
+  String get languageSystem => 'System';
+
+  @override
+  String get languageArabic => 'العربية';
+
+  @override
+  String get languageEnglish => 'English';
+
+  @override
+  String get digitsWestern => '0-9';
+
+  @override
+  String get digitsArabicIndic => '٠-٩';
+
+  @override
+  String get digitsFollowLang => 'Follow language';
+
+  @override
+  String get textSizeSmall => 'Small';
+
+  @override
+  String get textSizeMedium => 'Medium';
+
+  @override
+  String get textSizeLarge => 'Large';
+
+  @override
+  String get textSizeXLarge => 'X-Large';
+
+  @override
+  String get categoryAll => 'All';
+
+  @override
+  String get categoryShortFilms => 'Short Films';
+
+  @override
+  String get categorySports => 'Sports';
+
+  @override
+  String get categoryEducation => 'Education';
+
+  @override
+  String get categoryKitchen => 'Kitchen';
+
+  @override
+  String get comingSoonTag => 'coming soon';
+}

@@ -1,0 +1,203 @@
+{
+  "@@locale": "ar",
+
+  "appName": "Mesh",
+
+  "navHome": "الرئيسية",
+  "navReels": "ريلز",
+  "navChats": "الرسايل",
+  "navNearby": "القريبين",
+  "navMe": "أنا",
+
+  "comingSoon": "قريبًا",
+  "comingSoonSub": "الميزة دي لسه بتتجهز وهتنزل في التحديث الجاي.",
+  "hostTag": "هوست",
+  "searchHint": "دور هنا...",
+
+  "homeTitle": "الرئيسية",
+  "syncDefault": "متزامن مع {count} قريبين · من {time}",
+  "@syncDefault": {
+    "placeholders": {
+      "count": {"type": "int"},
+      "time": {"type": "String"}
+    }
+  },
+  "syncNow": "متزامن مع {count} قريبين · الآن",
+  "@syncNow": {
+    "placeholders": {
+      "count": {"type": "int"}
+    }
+  },
+  "yourStory": "قصتك",
+  "replyHint": "ابعت رد",
+  "commentsSheetTitle": "التعليقات",
+  "commentsSheetSub": "مفيش تعليقات جديدة دلوقتي — ده عرض مبدئي.",
+  "viewComments": "عرض {count} تعليق",
+  "@viewComments": {
+    "placeholders": {
+      "count": {"type": "int"}
+    }
+  },
+  "likesCount": "{count} إعجاب",
+  "@likesCount": {
+    "placeholders": {
+      "count": {"type": "int"}
+    }
+  },
+  "nearbySource": "عند {count} قريبين منك",
+  "@nearbySource": {
+    "placeholders": {
+      "count": {"type": "int"}
+    }
+  },
+
+  "follow": "متابعة",
+  "following": "بتتابع",
+  "save": "حفظ",
+  "saved": "اتحفظ",
+
+  "videosTitle": "فيديوهات",
+  "downloaded": "محمّل",
+
+  "chatsTitle": "الرسايل",
+  "voiceRoom": "غرفة صوتية",
+  "voiceRoomCount": "{count} جوّه",
+  "@voiceRoomCount": {
+    "placeholders": {
+      "count": {"type": "int"}
+    }
+  },
+
+  "groupChatTitle": "جروب العمارة",
+  "groupChatSub": "{members} عضو · {nearby} قريبين دلوقتي",
+  "@groupChatSub": {
+    "placeholders": {
+      "members": {"type": "int"},
+      "nearby": {"type": "int"}
+    }
+  },
+  "today": "النهاردة",
+  "typeMessage": "اكتب رسالة",
+  "replyTo": "رد على",
+  "systemConnectedHost": "اتوصّل بهوست العمارة",
+
+  "nearbyTitle": "القريبين",
+  "nearbySubtitle": "{devices} أجهزة في المدى · {hosts} هوست",
+  "@nearbySubtitle": {
+    "placeholders": {
+      "devices": {"type": "int"},
+      "hosts": {"type": "int"}
+    }
+  },
+  "filterAll": "الكل {count}",
+  "@filterAll": {
+    "placeholders": {
+      "count": {"type": "int"}
+    }
+  },
+  "filterHosts": "هوست {count}",
+  "@filterHosts": {
+    "placeholders": {
+      "count": {"type": "int"}
+    }
+  },
+  "filterSharing": "بيشاركوا {count}",
+  "@filterSharing": {
+    "placeholders": {
+      "count": {"type": "int"}
+    }
+  },
+  "lastSyncFooter": "آخر مزامنة: من {time}",
+  "@lastSyncFooter": {
+    "placeholders": {
+      "time": {"type": "String"}
+    }
+  },
+
+  "meTitle": "أنا",
+  "editProfile": "تعديل",
+  "networkSection": "الشبكة",
+  "shareVideosTitle": "شارك فيديوهاتي مع القريبين",
+  "runBackgroundTitle": "اشتغل في الخلفية",
+  "hostModeTitle": "وضع الهوست",
+  "hostModeSub": "سيب الموبايل على الشاحن وهو هيخدم المنطقة",
+  "statDevices": "أجهزة",
+  "statSharedToday": "اتشاركت النهاردة",
+  "statBattery": "البطارية",
+  "storageSummary": "{used} من {total}GB",
+  "@storageSummary": {
+    "placeholders": {
+      "used": {"type": "String"},
+      "total": {"type": "int"}
+    }
+  },
+  "clearDownloaded": "امسح اللي حمّلته من غيري",
+  "clearDownloadedDone": "تم مسح الملفات المحمّلة من غيرك",
+  "myUploadsTitle": "فيديوهاتي",
+
+  "courierFrom": "وصل من {city} بالقطر",
+  "@courierFrom": {
+    "placeholders": {
+      "city": {"type": "String"}
+    }
+  },
+
+  "relativeMinutes": "من {count} دقايق",
+  "@relativeMinutes": {
+    "placeholders": {
+      "count": {"type": "int"}
+    }
+  },
+  "relativeHours": "من {count} ساعات",
+  "@relativeHours": {
+    "placeholders": {
+      "count": {"type": "int"}
+    }
+  },
+  "relativeDays": "من {count} يوم",
+  "@relativeDays": {
+    "placeholders": {
+      "count": {"type": "int"}
+    }
+  },
+  "relativeNow": "دلوقتي",
+  "relativeYesterday": "امبارح",
+
+  "settingsTitle": "الإعدادات",
+  "settingsLanguage": "اللغة",
+  "settingsLanguageSub": "لغة التطبيق",
+  "settingsDigits": "الأرقام",
+  "settingsDigitsSub": "شكل الأرقام",
+  "settingsTextSize": "حجم الخط",
+  "settingsTextSizeSub": "ظبط حجم القراية",
+  "settingsAppearance": "المظهر",
+  "settingsNotifications": "الإشعارات",
+  "settingsPrivacy": "الخصوصية",
+  "settingsStorage": "التخزين",
+  "settingsAbout": "عن التطبيق",
+  "settingsDeleteAll": "امسح كل البيانات",
+  "settingsDeleteAllConfirm": "ده هيمسح كل بياناتك على الموبايل ده. متأكد؟",
+  "settingsDeleteAllConfirmBtn": "امسح كل حاجة",
+  "settingsCancel": "إلغاء",
+
+  "languageSystem": "النظام",
+  "languageArabic": "العربية",
+  "languageEnglish": "English",
+
+  "digitsWestern": "0-9",
+  "digitsArabicIndic": "٠-٩",
+  "digitsFollowLang": "حسب اللغة",
+
+  "textSizeSmall": "صغير",
+  "textSizeMedium": "متوسط",
+  "textSizeLarge": "كبير",
+  "textSizeXLarge": "كبير جدًا",
+
+  "categoryAll": "الكل",
+  "categoryShortFilms": "أفلام قصيرة",
+  "categorySports": "كورة",
+  "categoryEducation": "تعليم",
+  "categoryKitchen": "مطبخ",
+
+  "comingSoonTag": "قريبًا"
+}
