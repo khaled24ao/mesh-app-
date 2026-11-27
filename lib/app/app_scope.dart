@@ -1,12 +1,13 @@
 import 'package:flutter/material.dart';
 
 import '../data/store.dart';
+import '../net/network_mode_controller.dart';
 import 'chats_controller.dart';
 import 'feed_controller.dart';
 import 'identity_controller.dart';
 import 'settings_controller.dart';
 
-/// InheritedNotifier that exposes [SettingsController] (and M1 controllers)
+/// InheritedNotifier that exposes [SettingsController] (and M1/M2 controllers)
 /// to the widget tree.
 class AppScope extends InheritedNotifier<SettingsController> {
   const AppScope({
@@ -16,6 +17,7 @@ class AppScope extends InheritedNotifier<SettingsController> {
     this.identity,
     this.feed,
     this.chats,
+    this.networkMode,
     required super.child,
   }) : super(notifier: settings);
 
@@ -23,6 +25,7 @@ class AppScope extends InheritedNotifier<SettingsController> {
   final IdentityController? identity;
   final FeedController? feed;
   final ChatsController? chats;
+  final NetworkModeController? networkMode;
 
   // --------------- Settings ---------------
 
@@ -39,7 +42,7 @@ class AppScope extends InheritedNotifier<SettingsController> {
     return scope!.notifier!;
   }
 
-  // --------------- M1 controllers ---------------
+  // --------------- M1 / M2 controllers ---------------
 
   static Store? storeOf(BuildContext context) {
     final scope = context.dependOnInheritedWidgetOfExactType<AppScope>();
@@ -61,12 +64,18 @@ class AppScope extends InheritedNotifier<SettingsController> {
     return scope?.chats;
   }
 
+  static NetworkModeController? networkModeOf(BuildContext context) {
+    final scope = context.dependOnInheritedWidgetOfExactType<AppScope>();
+    return scope?.networkMode;
+  }
+
   @override
   bool updateShouldNotify(covariant AppScope oldWidget) {
     return notifier != oldWidget.notifier ||
         store != oldWidget.store ||
         identity != oldWidget.identity ||
         feed != oldWidget.feed ||
-        chats != oldWidget.chats;
+        chats != oldWidget.chats ||
+        networkMode != oldWidget.networkMode;
   }
 }

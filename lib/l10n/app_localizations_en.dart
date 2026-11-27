@@ -326,4 +326,22 @@ class SEn extends S {
 
   @override
   String get comingSoonTag => 'coming soon';
+
+  @override
+  String get networkModeTitle => 'Network mode';
+
+  @override
+  String get networkModeOfflineOnly => 'Offline only';
+
+  @override
+  String get networkModeAsk => 'Ask when internet is available';
+
+  @override
+  String get networkModeAuto => 'Use internet automatically';
+
+  @override
+  String get allowMobileDataTitle => 'Allow mobile data for online mode';
+
+  @override
+  String get shareWithNearbyTitle => 'Share my content with people nearby';
 }

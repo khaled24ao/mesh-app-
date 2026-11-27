@@ -199,5 +199,12 @@
   "categoryEducation": "Education",
   "categoryKitchen": "Kitchen",
 
-  "comingSoonTag": "coming soon"
+  "comingSoonTag": "coming soon",
+
+  "networkModeTitle": "Network mode",
+  "networkModeOfflineOnly": "Offline only",
+  "networkModeAsk": "Ask when internet is available",
+  "networkModeAuto": "Use internet automatically",
+  "allowMobileDataTitle": "Allow mobile data for online mode",
+  "shareWithNearbyTitle": "Share my content with people nearby"
 }

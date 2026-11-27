@@ -11,10 +11,7 @@ import 'identity_controller.dart';
 /// Feed & media controller backed by [Store].
 /// Merges signed envelopes from [Store] with initial mock items.
 class FeedController extends ChangeNotifier {
-  FeedController({
-    required this._store,
-    required this._identity,
-  }) {
+  FeedController({required this._store, required this._identity}) {
     _sub = _store.watchEnvelopes().listen(_onEnvelope);
   }
 
@@ -118,10 +115,7 @@ class FeedController extends ChangeNotifier {
     await _identity.publish(
       store: _store,
       type: EnvelopeType.reaction,
-      payload: {
-        'targetId': postId,
-        'liked': !wasLiked,
-      },
+      payload: {'targetId': postId, 'liked': !wasLiked},
     );
   }
 

@@ -322,4 +322,22 @@ class SAr extends S {
 
   @override
   String get comingSoonTag => 'قريبًا';
+
+  @override
+  String get networkModeTitle => 'وضع الشبكة';
+
+  @override
+  String get networkModeOfflineOnly => 'أوفلاين بس';
+
+  @override
+  String get networkModeAsk => 'اسألني لما يكون في نت';
+
+  @override
+  String get networkModeAuto => 'استخدم النت تلقائيًا';
+
+  @override
+  String get allowMobileDataTitle => 'السماح ببيانات الموبايل للوضع الأونلاين';
+
+  @override
+  String get shareWithNearbyTitle => 'شارك محتوايا مع القريبين';
 }

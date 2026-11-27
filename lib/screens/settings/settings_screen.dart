@@ -36,6 +36,12 @@ class SettingsScreen extends StatelessWidget {
       _ => s.textSizeMedium,
     };
 
+    final networkModeLabel = switch (settings.networkMode) {
+      NetworkMode.offlineOnly => s.networkModeOfflineOnly,
+      NetworkMode.askWhenInternetAvailable => s.networkModeAsk,
+      NetworkMode.useInternetAutomatically => s.networkModeAuto,
+    };
+
     return Scaffold(
       backgroundColor: AppColors.ink,
       body: SafeArea(
@@ -147,6 +153,35 @@ class SettingsScreen extends StatelessWidget {
                 ),
                 child: Column(
                   children: [
+                    SectionRow(
+                      key: const Key('settings_network_mode_row'),
+                      title: s.networkModeTitle,
+                      subtitle: networkModeLabel,
+                      trailing: const DirectionalIcon(
+                        PhosphorIconsRegular.caretRight,
+                        size: 18,
+                        color: AppColors.muted,
+                      ),
+                      onTap: () => _showNetworkModeSheet(context, settings),
+                    ),
+                    SectionRow(
+                      key: const Key('settings_mobile_data_row'),
+                      title: s.allowMobileDataTitle,
+                      trailing: Switch.adaptive(
+                        value: settings.allowMobileData,
+                        activeThumbColor: AppColors.accent,
+                        onChanged: settings.setAllowMobileData,
+                      ),
+                    ),
+                    SectionRow(
+                      key: const Key('settings_share_nearby_row'),
+                      title: s.shareWithNearbyTitle,
+                      trailing: Switch.adaptive(
+                        value: settings.shareWithNearby,
+                        activeThumbColor: AppColors.accent,
+                        onChanged: settings.setShareWithNearby,
+                      ),
+                    ),
                     SectionRow(
                       title: s.settingsNotifications,
                       trailing: _ComingSoonPill(label: s.comingSoonTag),
@@ -317,6 +352,40 @@ class SettingsScreen extends StatelessWidget {
                   selected: settings.textScaleIndex == i,
                   onTap: () {
                     settings.setTextScale(i);
+                    Navigator.pop(ctx);
+                  },
+                ),
+              const SizedBox(height: AppSpacing.md),
+            ],
+          ),
+        );
+      },
+    );
+  }
+
+  void _showNetworkModeSheet(
+      BuildContext context, SettingsController settings) {
+    final s = S.of(context);
+    final options = [
+      (NetworkMode.offlineOnly, s.networkModeOfflineOnly),
+      (NetworkMode.askWhenInternetAvailable, s.networkModeAsk),
+      (NetworkMode.useInternetAutomatically, s.networkModeAuto),
+    ];
+    showModalBottomSheet<void>(
+      context: context,
+      backgroundColor: AppColors.surface,
+      builder: (ctx) {
+        return SafeArea(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const SizedBox(height: AppSpacing.md),
+              for (final (mode, label) in options)
+                _OptionTile(
+                  title: label,
+                  selected: settings.networkMode == mode,
+                  onTap: () {
+                    settings.setNetworkMode(mode);
                     Navigator.pop(ctx);
                   },
                 ),

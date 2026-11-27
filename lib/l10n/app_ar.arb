@@ -199,5 +199,12 @@
   "categoryEducation": "تعليم",
   "categoryKitchen": "مطبخ",
 
-  "comingSoonTag": "قريبًا"
+  "comingSoonTag": "قريبًا",
+
+  "networkModeTitle": "وضع الشبكة",
+  "networkModeOfflineOnly": "أوفلاين بس",
+  "networkModeAsk": "اسألني لما يكون في نت",
+  "networkModeAuto": "استخدم النت تلقائيًا",
+  "allowMobileDataTitle": "السماح ببيانات الموبايل للوضع الأونلاين",
+  "shareWithNearbyTitle": "شارك محتوايا مع القريبين"
 }

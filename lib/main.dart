@@ -13,6 +13,8 @@ import 'core/theme.dart';
 import 'data/store.dart';
 import 'data/store_factory.dart';
 import 'l10n/app_localizations.dart';
+import 'net/connectivity_monitor.dart';
+import 'net/network_mode_controller.dart';
 import 'shell/app_shell.dart';
 
 Future<void> main() async {
@@ -45,12 +47,20 @@ Future<void> main() async {
   final chats = ChatsController(store: store, identity: identity);
   await chats.load();
 
+  // --- M2: Network Mode ---
+  final connectivity = MockConnectivityMonitor();
+  final networkMode = NetworkModeController(
+    settings: settings,
+    connectivity: connectivity,
+  );
+
   runApp(MeshApp(
     settings: settings,
     store: store,
     identity: identity,
     feed: feed,
     chats: chats,
+    networkMode: networkMode,
   ));
 }
 
@@ -62,6 +72,7 @@ class MeshApp extends StatefulWidget {
     this.identity,
     this.feed,
     this.chats,
+    this.networkMode,
   });
 
   final SettingsController? settings;
@@ -69,6 +80,7 @@ class MeshApp extends StatefulWidget {
   final IdentityController? identity;
   final FeedController? feed;
   final ChatsController? chats;
+  final NetworkModeController? networkMode;
 
   @override
   State<MeshApp> createState() => _MeshAppState();
@@ -101,6 +113,7 @@ class _MeshAppState extends State<MeshApp> {
       identity: widget.identity,
       feed: widget.feed,
       chats: widget.chats,
+      networkMode: widget.networkMode,
       child: ListenableBuilder(
         listenable: _settings,
         builder: (context, _) {

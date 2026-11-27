@@ -654,6 +654,42 @@ abstract class S {
   /// In en, this message translates to:
   /// **'coming soon'**
   String get comingSoonTag;
+
+  /// No description provided for @networkModeTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Network mode'**
+  String get networkModeTitle;
+
+  /// No description provided for @networkModeOfflineOnly.
+  ///
+  /// In en, this message translates to:
+  /// **'Offline only'**
+  String get networkModeOfflineOnly;
+
+  /// No description provided for @networkModeAsk.
+  ///
+  /// In en, this message translates to:
+  /// **'Ask when internet is available'**
+  String get networkModeAsk;
+
+  /// No description provided for @networkModeAuto.
+  ///
+  /// In en, this message translates to:
+  /// **'Use internet automatically'**
+  String get networkModeAuto;
+
+  /// No description provided for @allowMobileDataTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Allow mobile data for online mode'**
+  String get allowMobileDataTitle;
+
+  /// No description provided for @shareWithNearbyTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Share my content with people nearby'**
+  String get shareWithNearbyTitle;
 }
 
 class _SDelegate extends LocalizationsDelegate<S> {
