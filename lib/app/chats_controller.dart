@@ -5,6 +5,7 @@ import 'package:flutter/foundation.dart';
 
 import '../data/store.dart';
 import '../domain/crypto.dart';
+import '../domain/dtn_policy.dart';
 import '../domain/envelope.dart';
 import 'identity_controller.dart';
 
@@ -26,10 +27,7 @@ class DecryptedDm {
 
 /// Manages encrypted Direct Messages (X25519 + XChaCha20-Poly1305 sealed boxes).
 class ChatsController extends ChangeNotifier {
-  ChatsController({
-    required this._store,
-    required this._identity,
-  }) {
+  ChatsController({required this._store, required this._identity}) {
     _sub = _store.watchEnvelopes().listen(_onEnvelope);
   }
 
@@ -38,9 +36,17 @@ class ChatsController extends ChangeNotifier {
   StreamSubscription<Envelope>? _sub;
 
   final List<DecryptedDm> _dms = [];
+  final Set<String> _ackedDmIds = {};
+
   List<DecryptedDm> get dms => List.unmodifiable(_dms);
+  bool isDelivered(String dmId) => _ackedDmIds.contains(dmId);
 
   Future<void> load() async {
+    final ackEnvs = await _store.getEnvelopes(type: EnvelopeType.ack);
+    _ackedDmIds
+      ..clear()
+      ..addAll(DtnPolicy.collectAckedIds(ackEnvs));
+
     final envs = await _store.getEnvelopes(type: EnvelopeType.dm);
     _dms.clear();
     for (final env in envs) {
@@ -52,11 +58,26 @@ class ChatsController extends ChangeNotifier {
   }
 
   void _onEnvelope(Envelope env) {
+    if (env.type == EnvelopeType.ack) {
+      final ofId = env.payload['ofId'];
+      if (ofId is String && _ackedDmIds.add(ofId)) {
+        notifyListeners();
+      }
+      return;
+    }
     if (env.type != EnvelopeType.dm) return;
-    _tryDecryptDm(env).then((dm) {
+    _tryDecryptDm(env).then((dm) async {
       if (dm != null && !_dms.any((d) => d.id == dm.id)) {
         _dms.add(dm);
         _dms.sort((a, b) => a.createdAt.compareTo(b.createdAt));
+        if (!dm.isMine && !_ackedDmIds.contains(dm.id)) {
+          _ackedDmIds.add(dm.id);
+          await _identity.publish(
+            store: _store,
+            type: EnvelopeType.ack,
+            payload: {'ofId': dm.id},
+          );
+        }
         notifyListeners();
       }
     });
@@ -107,11 +128,14 @@ class ChatsController extends ChangeNotifier {
   }
 
   /// Seals [text] for [peerEncPublicKey] (and a copy for our own key so we can
-  /// read sent messages after restart) and publishes a signed `dm` envelope.
+  /// read sent messages after restart) and publishes a signed `dm` envelope
+  /// with DTN expiration (`expiresAt`).
   Future<DecryptedDm> sendDm({
     required String peerId,
     required List<int> peerEncPublicKey,
     required String text,
+    int ttlMs = DtnPolicy.defaultDmTtlMs,
+    String? areaHint,
   }) async {
     final myKeys = _identity.keys;
     if (myKeys == null) {
@@ -129,6 +153,7 @@ class ChatsController extends ChangeNotifier {
       plaintext: plainBytes,
     );
 
+    final expiresAt = DateTime.now().millisecondsSinceEpoch + ttlMs;
     final env = await _identity.publish(
       store: _store,
       type: EnvelopeType.dm,
@@ -136,6 +161,8 @@ class ChatsController extends ChangeNotifier {
         'to': peerId,
         'box': base64Encode(sealedForPeer),
         'senderBox': base64Encode(sealedForSelf),
+        'expiresAt': expiresAt,
+        if (areaHint != null && areaHint.isNotEmpty) 'areaHint': areaHint,
       },
     );
 

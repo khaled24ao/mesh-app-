@@ -19,3 +19,17 @@ Recorded per spec instructions. These are decisions made when the spec was ambig
 7. **MemoryStore used for web builds**: The conditional import in `store_factory.dart` returns `MemoryStore` on web and `SqliteStore` on `dart:io` platforms. Web data is ephemeral (lost on page reload).
 
 8. **Post model keeps both `mediaSeeds` and `blobHash`**: `mediaSeeds` is used for mock/placeholder images; `blobHash` is used for real blob-backed images from the Store. When `blobHash` is set, the UI should prefer it over `mediaSeeds`.
+
+## M4
+
+9. **BinaryChunkFrame tag byte 0x01**: Binary chunk frames start with `0x01` after the 4-byte length prefix, while JSON frames start with `{` (`0x7B`). This allows the receiver to distinguish frame types without additional framing overhead.
+
+10. **DTN TTL default 7 days**: DMs expire after 7 days by default (`DtnPolicy.defaultDmTtlMs`). This prevents stale messages from propagating indefinitely through the mesh. Posts and other non-DM envelopes do not expire (no `expiresAt` in payload).
+
+11. **Acked DMs are not forwarded**: Once a DM has been acknowledged (an `ack` envelope with `ofId` matching the DM exists in the store), the DM is excluded from sync to save bandwidth. The `ack` envelope itself IS forwarded so other peers learn about delivery.
+
+12. **Auto-ack on incoming DM**: When `ChatsController` successfully decrypts an incoming DM (not from self), it automatically publishes an `ack` envelope. This enables delivery receipts without explicit user action.
+
+13. **Chunk pipelining with automatic resume**: `SyncSession` requests missing chunks via `WANT_CHUNKS` and receives them as pipelined `BinaryChunkFrame`s. If a chunk is already stored locally, it is skipped (not re-requested). This supports resumable large file transfer across interrupted sessions.
+
+14. **SyncFrame max size upgraded to 2 MB**: Increased from 512 KB to 2 MB to accommodate OBJECTS frames containing multiple envelopes. Binary chunk data is transferred outside of JSON frames via `BinaryChunkFrame`, so the 2 MB limit only applies to JSON control frames.

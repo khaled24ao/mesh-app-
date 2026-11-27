@@ -4,9 +4,10 @@ import 'dart:typed_data';
 
 import '../data/store.dart';
 import 'crypto.dart';
+import 'dtn_policy.dart';
 import 'envelope.dart';
 
-const int kMaxFrameBytes = 512 * 1024; // 512 KB
+const int kMaxFrameBytes = 2 * 1024 * 1024; // 2 MB
 
 enum SyncFrameType {
   hello,
@@ -19,7 +20,60 @@ enum SyncFrameType {
   bye,
 }
 
-/// Length-prefixed JSON sync frame (<= 512 KB).
+// ---------------------------------------------------------------------------
+// BinaryChunkFrame — zero-copy raw binary chunk streaming
+// Wire format: [4-byte big-endian length] [0x01 tag] [64-char hex SHA-256] [raw bytes]
+// The tag byte 0x01 distinguishes binary frames from JSON frames (which start
+// with '{' = 0x7B).
+// ---------------------------------------------------------------------------
+
+class BinaryChunkFrame {
+  const BinaryChunkFrame({required this.chunkHash, required this.data});
+
+  final String chunkHash; // 64-char lowercase hex SHA-256
+  final Uint8List data;
+
+  /// Whether [frameBytes] (after the 4-byte length prefix) is a binary chunk.
+  static bool isBinaryFrame(Uint8List frameBytes) {
+    // After the 4-byte length prefix, the first payload byte is the tag.
+    return frameBytes.length > 4 && frameBytes[4] == 0x01;
+  }
+
+  Uint8List encode() {
+    // tag(1) + hash(64) + data
+    final payloadLen = 1 + 64 + data.length;
+    final out = Uint8List(4 + payloadLen);
+    final bd = ByteData.sublistView(out);
+    bd.setUint32(0, payloadLen, Endian.big);
+    out[4] = 0x01; // tag
+    final hashBytes = ascii.encode(chunkHash);
+    out.setRange(5, 5 + 64, hashBytes);
+    out.setRange(5 + 64, out.length, data);
+    return out;
+  }
+
+  static BinaryChunkFrame decode(Uint8List frameBytes) {
+    if (frameBytes.length < 4 + 1 + 64) {
+      throw const FormatException('BinaryChunkFrame too short');
+    }
+    final bd = ByteData.sublistView(frameBytes);
+    final payloadLen = bd.getUint32(0, Endian.big);
+    if (frameBytes[4] != 0x01) {
+      throw const FormatException('Not a BinaryChunkFrame (bad tag)');
+    }
+    if (frameBytes.length != 4 + payloadLen) {
+      throw FormatException(
+        'BinaryChunkFrame length mismatch: expected ${4 + payloadLen}, '
+        'got ${frameBytes.length}',
+      );
+    }
+    final hash = ascii.decode(frameBytes.sublist(5, 5 + 64));
+    final data = Uint8List.sublistView(frameBytes, 5 + 64);
+    return BinaryChunkFrame(chunkHash: hash, data: data);
+  }
+}
+
+/// Length-prefixed JSON sync frame (<= 2 MB).
 class SyncFrame {
   const SyncFrame({
     required this.type,
@@ -79,15 +133,24 @@ class SyncResult {
     required this.sentEnvelopes,
     required this.receivedEnvelopes,
     required this.rejectedEnvelopes,
+    this.sentChunks = 0,
+    this.receivedChunks = 0,
   });
 
   final String peerUserId;
   final int sentEnvelopes;
   final int receivedEnvelopes;
   final int rejectedEnvelopes;
+  final int sentChunks;
+  final int receivedChunks;
 }
 
 /// Transport-agnostic bidirectional sync session between two peers.
+///
+/// **M4 upgrades**:
+/// - DTN filtering: expired and acked envelopes are excluded from OBJECTS
+/// - Binary chunk pipelining: WANT_CHUNKS → pipelined BinaryChunkFrames
+/// - Automatic resume: already-had chunks are skipped
 class SyncSession {
   SyncSession({
     required this.store,
@@ -110,6 +173,8 @@ class SyncSession {
     var sentCount = 0;
     var receivedCount = 0;
     var rejectedCount = 0;
+    var sentChunkCount = 0;
+    var receivedChunkCount = 0;
 
     final done = Completer<void>();
     var localByeSent = false;
@@ -121,12 +186,31 @@ class SyncSession {
       }
     }
 
+    // Collect acked IDs for DTN filtering.
+    final ackEnvs = await store.getEnvelopes(type: EnvelopeType.ack);
+    final ackedIds = DtnPolicy.collectAckedIds(ackEnvs);
+    final nowMs = DateTime.now().millisecondsSinceEpoch;
+
     final myHeads = await store.getAuthorHeads();
 
     late final StreamSubscription<Uint8List> sub;
     sub = incoming.listen(
       (raw) async {
         try {
+          // Distinguish binary frames from JSON frames.
+          if (BinaryChunkFrame.isBinaryFrame(raw)) {
+            final bcf = BinaryChunkFrame.decode(raw);
+            // Verify chunk hash before storing.
+            final actualHash = await sha256Hex(bcf.data);
+            if (actualHash == bcf.chunkHash) {
+              if (!await store.hasChunk(bcf.chunkHash)) {
+                await store.putChunk(bcf.chunkHash, bcf.data);
+              }
+              receivedChunkCount++;
+            }
+            return;
+          }
+
           final frame = SyncFrame.decode(raw);
           switch (frame.type) {
             case SyncFrameType.hello:
@@ -171,13 +255,22 @@ class SyncSession {
                 final envs = await store.getEnvelopes(author: author);
                 for (final e in envs) {
                   if (e.seq >= startSeq) {
+                    // DTN filter: skip expired and acked envelopes.
+                    if (!DtnPolicy.shouldForward(
+                      e,
+                      nowMs: nowMs,
+                      ackedIds: ackedIds,
+                    )) {
+                      continue;
+                    }
                     toSend.add(e.toJson());
                   }
                 }
               }
-              // Send in chronological seq order so prev/seq validation passes.
+              // Send in chronological seq order.
               toSend.sort((a, b) {
-                final ca = (a['author'] as String).compareTo(b['author'] as String);
+                final ca =
+                    (a['author'] as String).compareTo(b['author'] as String);
                 if (ca != 0) return ca;
                 return (a['seq'] as num).compareTo(b['seq'] as num);
               });
@@ -203,15 +296,40 @@ class SyncSession {
                 }
               }
               parsed.sort((a, b) => a.seq.compareTo(b.seq));
+              // Collect blob hashes we need chunks for.
+              final neededChunkHashes = <String>[];
               for (final env in parsed) {
                 final res = await store.putEnvelope(env);
                 if (res == PutEnvelopeResult.inserted) {
                   receivedCount++;
+                  // If the envelope references a blob, collect missing chunks.
+                  final blobHash = env.payload['blobHash'] as String?;
+                  if (blobHash != null && blobHash.isNotEmpty) {
+                    final manifest = await store.getBlobManifest(blobHash);
+                    if (manifest != null) {
+                      for (final ch in manifest.chunkHashes) {
+                        if (!await store.hasChunk(ch)) {
+                          neededChunkHashes.add(ch);
+                        }
+                      }
+                    }
+                  }
                 } else if (res == PutEnvelopeResult.rejectedInvalid ||
                     res == PutEnvelopeResult.rejectedFork) {
                   rejectedCount++;
                 }
               }
+
+              // Request missing chunks via WANT_CHUNKS.
+              if (neededChunkHashes.isNotEmpty) {
+                await send(
+                  SyncFrame(
+                    type: SyncFrameType.wantChunks,
+                    body: {'hashes': neededChunkHashes},
+                  ).encode(),
+                );
+              }
+
               if (!localByeSent) {
                 localByeSent = true;
                 await send(
@@ -222,7 +340,29 @@ class SyncSession {
               break;
 
             case SyncFrameType.wantChunks:
+              final hashes =
+                  (frame.body['hashes'] as List?)?.cast<String>() ?? const [];
+              // Pipeline binary chunk frames for each requested chunk.
+              for (final ch in hashes) {
+                final data = await store.getChunk(ch);
+                if (data != null) {
+                  await send(
+                    BinaryChunkFrame(chunkHash: ch, data: data).encode(),
+                  );
+                  sentChunkCount++;
+                }
+              }
+              // Signal chunk transfer complete.
+              await send(
+                const SyncFrame(
+                  type: SyncFrameType.chunk,
+                  body: {'done': true},
+                ).encode(),
+              );
+              break;
+
             case SyncFrameType.chunk:
+              // Chunk-done acknowledgement — nothing to do.
               break;
 
             case SyncFrameType.bye:
@@ -244,7 +384,7 @@ class SyncSession {
       },
     );
 
-    // Kick off handshake with HELLO
+    // Kick off handshake with HELLO.
     await send(
       SyncFrame(
         type: SyncFrameType.hello,
@@ -266,6 +406,8 @@ class SyncSession {
       sentEnvelopes: sentCount,
       receivedEnvelopes: receivedCount,
       rejectedEnvelopes: rejectedCount,
+      sentChunks: sentChunkCount,
+      receivedChunks: receivedChunkCount,
     );
   }
 }

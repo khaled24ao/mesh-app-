@@ -15,6 +15,7 @@ enum EnvelopeType {
   dm,
   follow,
   delete,
+  ack,
 }
 
 /// Clamps [createdAtMs] if it is further in the future than [maxFutureDriftMs].

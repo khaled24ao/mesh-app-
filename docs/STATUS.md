@@ -1,8 +1,8 @@
 # Mesh — Milestone Status
 
 ## Current State
-- **Completed**: **M0 (Languages + Settings)**, **M1 (Core Domain, Identity & Storage)**, **M2 (Network Mode — Hybrid Offline-First)**, and **M3 (Sync Protocol + Transports + Nearby)**.
-- `flutter analyze` = 0 issues, 66 tests passing (12 M0 + 42 M1 + 7 M2 + 5 M3).
+- **Completed**: **M0 (Languages + Settings)**, **M1 (Core Domain, Identity & Storage)**, **M2 (Network Mode — Hybrid Offline-First)**, **M3 (Sync Protocol + Transports + Nearby)**, and **M4 (Fast Binary Transfer + DTN Routing)**.
+- `flutter analyze` = 0 issues, 81 tests passing (12 M0 + 42 M1 + 7 M2 + 5 M3 + 15 M4).
 
 ## Milestones
 - [x] **M0: Languages + Settings** — Done
@@ -29,6 +29,12 @@
   - **Net**: `lib/net/in_memory_transport.dart` (`InMemoryChannel` + `createInMemoryChannelPair`), `lib/net/simulated_peer_transport.dart` (`SimulatedPeerTransport`), `lib/net/lan_transport.dart` + `lan_transport_web.dart` + `lan_transport_io.dart` (conditional import TCP socket framing).
   - **App**: `lib/app/nearby_controller.dart` (`NearbyController` managing discovery & `syncWithPeer`), exposed via `AppScope` and initialized in `main.dart`.
   - Added `test/m3_sync_transport_test.dart` (5 tests).
+- [x] **M4: Fast Binary Transfer + DTN Routing** — Done
+  - **Domain** (pure Dart): Upgraded `lib/domain/sync_protocol.dart` with `BinaryChunkFrame` (zero-copy raw binary streaming: `[4-byte len][0x01 tag][64-char SHA-256][raw bytes]`, zero JSON/Base64 overhead), `kMaxFrameBytes` upgraded to 2 MB, `SyncSession` with DTN filtering (expired + acked envelopes excluded), `WANT_CHUNKS` → pipelined `BinaryChunkFrame`s with automatic resume (skips already-had chunks). `SyncResult` extended with `sentChunks` and `receivedChunks`.
+  - **Domain** (pure Dart): Added `lib/domain/dtn_policy.dart` (`DtnPolicy` with 7-day default DM TTL, `collectAckedIds`, `isExpired`, `shouldForward` for Store-Carry-Forward epidemic gossip).
+  - **Domain**: Added `ack` to `EnvelopeType` enum in `lib/domain/envelope.dart`.
+  - **App**: Upgraded `lib/app/chats_controller.dart` with delivery tracking (`_ackedDmIds`, `isDelivered`), auto-ack on incoming DMs, DTN-aware `sendDm` with `expiresAt` and `areaHint`.
+  - Added `test/m4_fast_transfer_dtn_test.dart` (15 tests).
 
 ## Deviations & Notes
 - `phosphoricons_flutter` is used instead of `phosphor_flutter` due to Flutter 3.50 making `IconData` a `final class` (`@RecordUse`).
