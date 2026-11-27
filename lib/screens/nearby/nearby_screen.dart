@@ -4,11 +4,13 @@ import 'package:flutter/material.dart';
 import 'package:phosphoricons_flutter/phosphoricons_flutter.dart';
 
 import '../../app/app_scope.dart';
+import '../../app/nearby_controller.dart';
 import '../../core/formatting.dart';
 import '../../core/theme.dart';
 import '../../data/mock_data.dart';
 import '../../data/models.dart';
 import '../../l10n/app_localizations.dart';
+import '../../net/transport.dart';
 import '../../widgets/avatar.dart';
 import '../../widgets/common_widgets.dart';
 
@@ -22,7 +24,8 @@ class NearbyScreen extends StatefulWidget {
 class _NearbyScreenState extends State<NearbyScreen>
     with AutomaticKeepAliveClientMixin {
   int _filterIndex = 0; // 0: All, 1: Hosts, 2: Sharing
-  late final List<NearbyDevice> _devices;
+  late final List<NearbyDevice> _mockDevices;
+  NearbyController? _nearby;
 
   @override
   bool get wantKeepAlive => true;
@@ -30,17 +33,84 @@ class _NearbyScreenState extends State<NearbyScreen>
   @override
   void initState() {
     super.initState();
-    _devices = NearbyRepository.getDevices();
+    _mockDevices = NearbyRepository.getDevices();
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final nearby = AppScope.nearbyOf(context);
+    if (nearby != _nearby) {
+      _nearby?.removeListener(_onNearbyChanged);
+      _nearby = nearby;
+      _nearby?.addListener(_onNearbyChanged);
+    }
+  }
+
+  void _onNearbyChanged() {
+    if (mounted) setState(() {});
+  }
+
+  @override
+  void dispose() {
+    _nearby?.removeListener(_onNearbyChanged);
+    super.dispose();
+  }
+
+  List<NearbyDevice> get _devices {
+    final peers = _nearby?.peers ?? const [];
+    if (peers.isEmpty) return _mockDevices;
+    final liveDevices = <NearbyDevice>[];
+    for (var i = 0; i < peers.length; i++) {
+      final p = peers[i];
+      final angle = (i * 1.3) + 0.5;
+      final dist = 0.25 + ((i % 3) * 0.22);
+      liveDevices.add(
+        NearbyDevice(
+          id: p.peerId,
+          name: p.displayName,
+          subline: p.address,
+          signalLevel: p.signalLevel,
+          isHost: p.isHost,
+          isSharing: true,
+          xFactor: cos(angle) * dist,
+          yFactor: sin(angle) * dist,
+        ),
+      );
+    }
+    return [...liveDevices, ..._mockDevices];
+  }
+
+  Future<void> _syncPeer(String peerId) async {
+    final nearby = _nearby;
+    if (nearby == null) return;
+    PeerEndpoint? target;
+    for (final p in nearby.peers) {
+      if (p.peerId == peerId) {
+        target = p;
+        break;
+      }
+    }
+    if (target == null) return;
+    await nearby.syncWithPeer(target);
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(S.of(context).syncedJustNow(target.displayName)),
+        backgroundColor: AppColors.surface,
+      ),
+    );
   }
 
   List<NearbyDevice> get _filteredDevices {
+    final all = _devices;
     if (_filterIndex == 1) {
-      return _devices.where((d) => d.isHost).toList();
+      return all.where((d) => d.isHost).toList();
     }
     if (_filterIndex == 2) {
-      return _devices.where((d) => d.isSharing).toList();
+      return all.where((d) => d.isSharing).toList();
     }
-    return _devices;
+    return all;
   }
 
   @override
@@ -150,8 +220,15 @@ class _NearbyScreenState extends State<NearbyScreen>
         ),
         SliverList.builder(
           itemCount: list.length,
-          itemBuilder: (context, index) =>
-              _NearbyDeviceRow(device: list[index]),
+          itemBuilder: (context, index) {
+            final d = list[index];
+            final isSyncing = _nearby?.isSyncingPeer(d.id) ?? false;
+            return _NearbyDeviceRow(
+              device: d,
+              isSyncing: isSyncing,
+              onTap: () => _syncPeer(d.id),
+            );
+          },
         ),
         SliverToBoxAdapter(
           child: Padding(
@@ -215,13 +292,21 @@ class _SegmentTab extends StatelessWidget {
 }
 
 class _NearbyDeviceRow extends StatelessWidget {
-  const _NearbyDeviceRow({required this.device});
+  const _NearbyDeviceRow({
+    required this.device,
+    this.isSyncing = false,
+    this.onTap,
+  });
 
   final NearbyDevice device;
+  final bool isSyncing;
+  final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) {
-    return Container(
+    return InkWell(
+      onTap: onTap,
+      child: Container(
       height: 68,
       padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
       decoration: const BoxDecoration(
@@ -257,13 +342,24 @@ class _NearbyDeviceRow extends StatelessWidget {
             ),
           ),
           const SizedBox(width: AppSpacing.sm),
-          if (device.isHost) ...[
+          if (isSyncing) ...[
+            const SizedBox(
+              width: 16,
+              height: 16,
+              child: CircularProgressIndicator(
+                strokeWidth: 2,
+                color: AppColors.accent,
+              ),
+            ),
+            const SizedBox(width: AppSpacing.sm),
+          ] else if (device.isHost) ...[
             const HostTag(),
             const SizedBox(width: AppSpacing.sm),
           ],
           SignalBars(level: device.signalLevel),
         ],
       ),
+    ),
     );
   }
 }

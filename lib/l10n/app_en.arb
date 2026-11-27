@@ -206,5 +206,20 @@
   "networkModeAsk": "Ask when internet is available",
   "networkModeAuto": "Use internet automatically",
   "allowMobileDataTitle": "Allow mobile data for online mode",
-  "shareWithNearbyTitle": "Share my content with people nearby"
+  "shareWithNearbyTitle": "Share my content with people nearby",
+
+  "composerTitle": "New Post",
+  "composerHint": "What's happening in your neighborhood?",
+  "composerPost": "Post",
+  "composerPhoto": "Photo",
+  "composerVideo": "Video",
+  "dmDelivered": "Delivered",
+  "dmPending": "Pending delivery",
+  "syncingNow": "Syncing...",
+  "syncedJustNow": "Synced with {peer}",
+  "@syncedJustNow": {
+    "placeholders": {
+      "peer": {"type": "String"}
+    }
+  }
 }

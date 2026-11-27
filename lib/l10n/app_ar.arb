@@ -206,5 +206,20 @@
   "networkModeAsk": "اسألني لما يكون في نت",
   "networkModeAuto": "استخدم النت تلقائيًا",
   "allowMobileDataTitle": "السماح ببيانات الموبايل للوضع الأونلاين",
-  "shareWithNearbyTitle": "شارك محتوايا مع القريبين"
+  "shareWithNearbyTitle": "شارك محتوايا مع القريبين",
+
+  "composerTitle": "منشور جديد",
+  "composerHint": "إيه اللي بيحصل في منطقتك دلوقتي؟",
+  "composerPost": "نشر",
+  "composerPhoto": "صورة",
+  "composerVideo": "فيديو",
+  "dmDelivered": "وصلت",
+  "dmPending": "في انتظار التوصيل",
+  "syncingNow": "بيزامن...",
+  "syncedJustNow": "اتزامن مع {peer}",
+  "@syncedJustNow": {
+    "placeholders": {
+      "peer": {"type": "String"}
+    }
+  }
 }

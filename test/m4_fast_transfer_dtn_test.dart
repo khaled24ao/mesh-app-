@@ -431,7 +431,6 @@ void main() {
 
       final identity = IdentityController();
       await identity.init(store: store);
-      final myKeys = identity.keys!;
 
       final chats = ChatsController(store: store, identity: identity);
       await chats.load();

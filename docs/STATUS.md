@@ -1,8 +1,8 @@
 # Mesh — Milestone Status
 
 ## Current State
-- **Completed**: **M0 (Languages + Settings)**, **M1 (Core Domain, Identity & Storage)**, **M2 (Network Mode — Hybrid Offline-First)**, **M3 (Sync Protocol + Transports + Nearby)**, and **M4 (Fast Binary Transfer + DTN Routing)**.
-- `flutter analyze` = 0 issues, 81 tests passing (12 M0 + 42 M1 + 7 M2 + 5 M3 + 15 M4).
+- **Completed**: **M0 (Languages + Settings)**, **M1 (Core Domain, Identity & Storage)**, **M2 (Network Mode — Hybrid Offline-First)**, **M3 (Sync Protocol + Transports + Nearby)**, **M4 (Fast Binary Transfer + DTN Routing)**, and **M5 (UI Wiring + Composer)**.
+- `flutter analyze` = 0 issues, 85 tests passing (12 M0 + 42 M1 + 7 M2 + 5 M3 + 15 M4 + 4 M5, including smoke tests).
 
 ## Milestones
 - [x] **M0: Languages + Settings** — Done
@@ -35,6 +35,14 @@
   - **Domain**: Added `ack` to `EnvelopeType` enum in `lib/domain/envelope.dart`.
   - **App**: Upgraded `lib/app/chats_controller.dart` with delivery tracking (`_ackedDmIds`, `isDelivered`), auto-ack on incoming DMs, DTN-aware `sendDm` with `expiresAt` and `areaHint`.
   - Added `test/m4_fast_transfer_dtn_test.dart` (15 tests).
+- [x] **M5: UI Wiring + Composer** — Done
+  - **Composer**: Added `lib/screens/home/composer_sheet.dart` (`ComposerSheet` bottom sheet wired to `FeedController.createPost`).
+  - **HomeScreen**: Wired to `FeedController.posts` (live updates on post creation/sync), `+` button opens `ComposerSheet`, pull-to-refresh triggers `NearbyController.syncWithPeer` when peers exist.
+  - **ChatsScreen**: Wired to `ChatsController.dms` with delivery status indicators (`✓✓` delivered vs clock pending).
+  - **NearbyScreen**: Wired to `NearbyController.peers` (live peers merged with radar/list; tap peer row to sync).
+  - **MeScreen**: Wired to `IdentityController` (`displayName`, `handle`), `SettingsController.shareWithNearby`, and `FeedController` storage stats (`pinnedBytes`, `cachedBytes`, `clearDownloadedCache()`).
+  - **L10n**: Added Composer, DM delivery, and Nearby sync strings in `app_en.arb` & `app_ar.arb`.
+  - Added `test/m5_ui_wiring_test.dart` (4 widget tests).
 
 ## Deviations & Notes
 - `phosphoricons_flutter` is used instead of `phosphor_flutter` due to Flutter 3.50 making `IconData` a `final class` (`@RecordUse`).

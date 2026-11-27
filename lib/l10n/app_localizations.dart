@@ -690,6 +690,60 @@ abstract class S {
   /// In en, this message translates to:
   /// **'Share my content with people nearby'**
   String get shareWithNearbyTitle;
+
+  /// No description provided for @composerTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'New Post'**
+  String get composerTitle;
+
+  /// No description provided for @composerHint.
+  ///
+  /// In en, this message translates to:
+  /// **'What\'s happening in your neighborhood?'**
+  String get composerHint;
+
+  /// No description provided for @composerPost.
+  ///
+  /// In en, this message translates to:
+  /// **'Post'**
+  String get composerPost;
+
+  /// No description provided for @composerPhoto.
+  ///
+  /// In en, this message translates to:
+  /// **'Photo'**
+  String get composerPhoto;
+
+  /// No description provided for @composerVideo.
+  ///
+  /// In en, this message translates to:
+  /// **'Video'**
+  String get composerVideo;
+
+  /// No description provided for @dmDelivered.
+  ///
+  /// In en, this message translates to:
+  /// **'Delivered'**
+  String get dmDelivered;
+
+  /// No description provided for @dmPending.
+  ///
+  /// In en, this message translates to:
+  /// **'Pending delivery'**
+  String get dmPending;
+
+  /// No description provided for @syncingNow.
+  ///
+  /// In en, this message translates to:
+  /// **'Syncing...'**
+  String get syncingNow;
+
+  /// No description provided for @syncedJustNow.
+  ///
+  /// In en, this message translates to:
+  /// **'Synced with {peer}'**
+  String syncedJustNow(String peer);
 }
 
 class _SDelegate extends LocalizationsDelegate<S> {

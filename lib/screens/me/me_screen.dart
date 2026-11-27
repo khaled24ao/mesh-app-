@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:phosphoricons_flutter/phosphoricons_flutter.dart';
 
 import '../../app/app_scope.dart';
+import '../../app/feed_controller.dart';
 import '../../core/constants.dart';
 import '../../core/formatting.dart';
 import '../../core/theme.dart';
@@ -21,15 +22,38 @@ class MeScreen extends StatefulWidget {
 
 class _MeScreenState extends State<MeScreen>
     with AutomaticKeepAliveClientMixin {
-  bool _shareWithNearby = true;
   bool _runInBackground = true;
   bool _hostMode = false;
   double _downloadedGb = MeRepository.downloadedFromOthersGb;
+  FeedController? _feed;
 
   @override
   bool get wantKeepAlive => true;
 
-  void _clearDownloaded() {
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final feed = AppScope.feedOf(context);
+    if (feed != _feed) {
+      _feed?.removeListener(_onFeedChanged);
+      _feed = feed;
+      _feed?.addListener(_onFeedChanged);
+    }
+  }
+
+  void _onFeedChanged() {
+    if (mounted) setState(() {});
+  }
+
+  @override
+  void dispose() {
+    _feed?.removeListener(_onFeedChanged);
+    super.dispose();
+  }
+
+  Future<void> _clearDownloaded() async {
+    await _feed?.clearDownloadedCache();
+    if (!mounted) return;
     setState(() {
       _downloadedGb = 0.0;
     });
@@ -55,12 +79,19 @@ class _MeScreenState extends State<MeScreen>
     super.build(context);
     final s = S.of(context);
     final settings = AppScope.settingsOf(context);
+    final identity = AppScope.identityOf(context);
     final lang = Localizations.localeOf(context).languageCode;
     final topPad = MediaQuery.paddingOf(context).top;
     final uploads = MeRepository.getMyUploads();
-    final usedTotal = MeRepository.myVideosGb + _downloadedGb;
-    final myRatio = MeRepository.myVideosGb / MeRepository.totalStorageGb;
-    final othersRatio = _downloadedGb / MeRepository.totalStorageGb;
+    final pinnedGb = (_feed?.pinnedBytes ?? 0) / (1024 * 1024 * 1024);
+    final cachedGb = (_feed?.cachedBytes ?? 0) / (1024 * 1024 * 1024);
+    final myGb = MeRepository.myVideosGb + pinnedGb;
+    final othersGb = _downloadedGb + cachedGb;
+    final usedTotal = myGb + othersGb;
+    final myRatio = myGb / MeRepository.totalStorageGb;
+    final othersRatio = othersGb / MeRepository.totalStorageGb;
+    final displayName = identity?.displayName ?? MeRepository.name;
+    final displayHandle = identity?.handle ?? MeRepository.handle;
     final batteryColor = MeRepository.batteryPercent < 20
         ? AppColors.alert
         : AppColors.paper;
@@ -108,18 +139,18 @@ class _MeScreenState extends State<MeScreen>
               ),
               child: Row(
                 children: [
-                  const Avatar(
-                    name: MeRepository.name,
+                  Avatar(
+                    name: displayName,
                     size: 64,
                     showOnlineDot: true,
                   ),
                   const SizedBox(width: AppSpacing.md),
-                  const Expanded(
+                  Expanded(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text(MeRepository.name, style: AppText.profileName),
-                        Text(MeRepository.handle, style: AppText.secondary),
+                        Text(displayName, style: AppText.profileName),
+                        Text(displayHandle, style: AppText.secondary),
                       ],
                     ),
                   ),
@@ -166,8 +197,8 @@ class _MeScreenState extends State<MeScreen>
               children: [
                 SectionRow(
                   title: s.shareVideosTitle,
-                  value: _shareWithNearby,
-                  onChanged: (v) => setState(() => _shareWithNearby = v),
+                  value: settings.shareWithNearby,
+                  onChanged: settings.setShareWithNearby,
                 ),
                 SectionRow(
                   title: s.runBackgroundTitle,
@@ -250,7 +281,7 @@ class _MeScreenState extends State<MeScreen>
                           flex: (myRatio * 1000).round().clamp(1, 1000),
                           child: Container(color: AppColors.accent),
                         ),
-                        if (_downloadedGb > 0)
+                        if (othersGb > 0)
                           Expanded(
                             flex: (othersRatio * 1000).round().clamp(1, 1000),
                             child: Container(

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:phosphoricons_flutter/phosphoricons_flutter.dart';
 import '../../app/app_scope.dart';
+import '../../app/chats_controller.dart';
 import '../../core/constants.dart';
 import '../../core/formatting.dart';
 import '../../core/theme.dart';
@@ -20,8 +21,31 @@ class ChatsScreen extends StatefulWidget {
 
 class _ChatsScreenState extends State<ChatsScreen>
     with AutomaticKeepAliveClientMixin {
+  ChatsController? _chats;
+
   @override
   bool get wantKeepAlive => true;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final chats = AppScope.chatsOf(context);
+    if (chats != _chats) {
+      _chats?.removeListener(_onChatsChanged);
+      _chats = chats;
+      _chats?.addListener(_onChatsChanged);
+    }
+  }
+
+  void _onChatsChanged() {
+    if (mounted) setState(() {});
+  }
+
+  @override
+  void dispose() {
+    _chats?.removeListener(_onChatsChanged);
+    super.dispose();
+  }
 
   void _openGroupChat() {
     Navigator.of(context).push(
@@ -39,7 +63,9 @@ class _ChatsScreenState extends State<ChatsScreen>
     final settings = AppScope.settingsOf(context);
     final lang = Localizations.localeOf(context).languageCode;
     final around = ChatsRepository.getAroundYou();
-    final threads = ChatsRepository.getThreads();
+    final mockThreads = ChatsRepository.getThreads();
+    final dmThreads = _buildDmThreads();
+    final threads = [...dmThreads, ...mockThreads];
     final topPad = MediaQuery.paddingOf(context).top;
 
     return CustomScrollView(
@@ -176,8 +202,10 @@ class _ChatsScreenState extends State<ChatsScreen>
           itemCount: threads.length,
           itemBuilder: (context, index) {
             final t = threads[index];
+            final isDelivered = _chats?.isDelivered(t.id) ?? false;
             return _ChatThreadRow(
               thread: t,
+              isDelivered: isDelivered,
               onTap: t.isGroup ? _openGroupChat : () => showComingSoonSheet(context),
             );
           },
@@ -185,16 +213,40 @@ class _ChatsScreenState extends State<ChatsScreen>
       ],
     );
   }
+
+  List<ChatThread> _buildDmThreads() {
+    final chats = _chats;
+    if (chats == null || chats.dms.isEmpty) return const [];
+    final latestByPeer = <String, DecryptedDm>{};
+    for (final dm in chats.dms) {
+      latestByPeer[dm.peerId] = dm;
+    }
+    return latestByPeer.values.map((dm) {
+      final delivered = chats.isDelivered(dm.id);
+      return ChatThread(
+        id: dm.id,
+        title: dm.peerId.length > 10
+            ? '${dm.peerId.substring(0, 8)}…'
+            : dm.peerId,
+        lastMessage: dm.text,
+        time: '',
+        isPending: dm.isMine && !delivered,
+        ringState: AvatarRingState.inRange,
+      );
+    }).toList();
+  }
 }
 
 class _ChatThreadRow extends StatelessWidget {
   const _ChatThreadRow({
     required this.thread,
     required this.onTap,
+    this.isDelivered = false,
   });
 
   final ChatThread thread;
   final VoidCallback onTap;
+  final bool isDelivered;
 
   @override
   Widget build(BuildContext context) {
@@ -251,6 +303,13 @@ class _ChatThreadRow extends StatelessWidget {
                       if (thread.isVoiceMessage) ...[
                         const Icon(
                           PhosphorIconsFill.microphone,
+                          size: 14,
+                          color: AppColors.accent,
+                        ),
+                        const SizedBox(width: 4),
+                      ] else if (isDelivered) ...[
+                        const Icon(
+                          PhosphorIconsBold.checks,
                           size: 14,
                           color: AppColors.accent,
                         ),

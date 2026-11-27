@@ -1,7 +1,10 @@
 import 'dart:math';
+
 import 'package:flutter/material.dart';
 import 'package:phosphoricons_flutter/phosphoricons_flutter.dart';
+
 import '../../app/app_scope.dart';
+import '../../app/feed_controller.dart';
 import '../../core/constants.dart';
 import '../../core/formatting.dart';
 import '../../core/theme.dart';
@@ -11,6 +14,7 @@ import '../../l10n/app_localizations.dart';
 import '../../widgets/avatar.dart';
 import '../../widgets/common_widgets.dart';
 import '../videos/videos_screen.dart';
+import 'composer_sheet.dart';
 import 'post_card.dart';
 import 'story_viewer.dart';
 
@@ -24,10 +28,9 @@ class HomeScreen extends StatefulWidget {
 class _HomeScreenState extends State<HomeScreen>
     with AutomaticKeepAliveClientMixin {
   late List<StoryItem> _stories;
-  late List<Post> _posts;
   int _syncNearbyCount = 4;
   bool _syncedJustNow = false;
-  int _refreshCycle = 0;
+  FeedController? _feed;
 
   @override
   bool get wantKeepAlive => true;
@@ -36,38 +39,50 @@ class _HomeScreenState extends State<HomeScreen>
   void initState() {
     super.initState();
     _stories = List.of(HomeRepository.getStories());
-    _posts = List.of(HomeRepository.getPosts());
   }
 
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final feed = AppScope.feedOf(context);
+    if (feed != _feed) {
+      _feed?.removeListener(_onFeedChanged);
+      _feed = feed;
+      _feed?.addListener(_onFeedChanged);
+    }
+  }
+
+  void _onFeedChanged() {
+    if (mounted) setState(() {});
+  }
+
+  @override
+  void dispose() {
+    _feed?.removeListener(_onFeedChanged);
+    super.dispose();
+  }
+
+  List<Post> get _posts => _feed?.posts ?? HomeRepository.getPosts();
+
   Future<void> _handleRefresh() async {
-    await Future<void>.delayed(const Duration(milliseconds: 1200));
+    // Trigger a real nearby sync if available.
+    final nearby = AppScope.nearbyOf(context);
+    if (nearby != null && nearby.peers.isNotEmpty) {
+      try {
+        await nearby.syncWithPeer(nearby.peers.first);
+      } catch (_) {
+        // Sync failed — fall through to mock refresh.
+      }
+    } else {
+      await Future<void>.delayed(const Duration(milliseconds: 1200));
+    }
     if (!mounted) return;
     final random = Random();
     final nearbyN = 3 + random.nextInt(5); // 3 to 7
-    final pool = HomeRepository.getRefreshPool();
-    final prependCount = 1 + (_refreshCycle % 2); // 1 or 2 new posts
-    _refreshCycle++;
 
     setState(() {
       _syncNearbyCount = nearbyN;
       _syncedJustNow = true;
-      for (var i = 0; i < prependCount && i < pool.length; i++) {
-        final candidate = pool[i];
-        final updated = Post(
-          id: '${candidate.id}_$_refreshCycle',
-          author: candidate.author,
-          subline: candidate.subline,
-          type: candidate.type,
-          mediaSeeds: candidate.mediaSeeds,
-          caption: candidate.caption,
-          likes: candidate.likes,
-          comments: candidate.comments,
-          nearbyCount: candidate.nearbyCount,
-          courierFrom: candidate.courierFrom,
-          duration: candidate.duration,
-        );
-        _posts.insert(0, updated);
-      }
     });
   }
 
@@ -108,6 +123,24 @@ class _HomeScreenState extends State<HomeScreen>
     );
   }
 
+  void _openComposer() {
+    if (AppScope.feedOf(context) == null) {
+      showComingSoonSheet(context);
+      return;
+    }
+    showModalBottomSheet<bool>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: AppColors.surface,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(
+          top: Radius.circular(AppRadii.sheetTop),
+        ),
+      ),
+      builder: (_) => const ComposerSheet(),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     super.build(context);
@@ -138,23 +171,17 @@ class _HomeScreenState extends State<HomeScreen>
             child: Padding(
               padding: EdgeInsets.only(top: topPad),
               child: _HomeTopBar(
-                onCreateTap: () => showComingSoonSheet(context),
+                onCreateTap: _openComposer,
                 onVideosTap: _openVideos,
                 onBellTap: () => showComingSoonSheet(context),
               ),
             ),
           ),
           SliverToBoxAdapter(
-            child: _SyncStrip(
-              text: syncText,
-              onRefreshTap: _handleRefresh,
-            ),
+            child: _SyncStrip(text: syncText, onRefreshTap: _handleRefresh),
           ),
           SliverToBoxAdapter(
-            child: _StoriesStrip(
-              stories: _stories,
-              onStoryTap: _openStory,
-            ),
+            child: _StoriesStrip(stories: _stories, onStoryTap: _openStory),
           ),
           const SliverToBoxAdapter(child: HairlineDivider()),
           SliverList.builder(
@@ -251,10 +278,7 @@ class _HomeTopBar extends StatelessWidget {
 }
 
 class _SyncStrip extends StatelessWidget {
-  const _SyncStrip({
-    required this.text,
-    required this.onRefreshTap,
-  });
+  const _SyncStrip({required this.text, required this.onRefreshTap});
 
   final String text;
   final VoidCallback onRefreshTap;
@@ -312,10 +336,7 @@ class _SyncStrip extends StatelessWidget {
 }
 
 class _StoriesStrip extends StatelessWidget {
-  const _StoriesStrip({
-    required this.stories,
-    required this.onStoryTap,
-  });
+  const _StoriesStrip({required this.stories, required this.onStoryTap});
 
   final List<StoryItem> stories;
   final ValueChanged<int> onStoryTap;
@@ -400,8 +421,9 @@ class _StoryAvatar extends StatelessWidget {
     return Avatar(
       name: story.name,
       size: 56,
-      ringState:
-          story.seen ? AvatarRingState.lastSeen : AvatarRingState.storyUnseen,
+      ringState: story.seen
+          ? AvatarRingState.lastSeen
+          : AvatarRingState.storyUnseen,
     );
   }
 }

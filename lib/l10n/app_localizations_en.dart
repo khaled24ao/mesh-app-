@@ -344,4 +344,33 @@ class SEn extends S {
 
   @override
   String get shareWithNearbyTitle => 'Share my content with people nearby';
+
+  @override
+  String get composerTitle => 'New Post';
+
+  @override
+  String get composerHint => 'What\'s happening in your neighborhood?';
+
+  @override
+  String get composerPost => 'Post';
+
+  @override
+  String get composerPhoto => 'Photo';
+
+  @override
+  String get composerVideo => 'Video';
+
+  @override
+  String get dmDelivered => 'Delivered';
+
+  @override
+  String get dmPending => 'Pending delivery';
+
+  @override
+  String get syncingNow => 'Syncing...';
+
+  @override
+  String syncedJustNow(String peer) {
+    return 'Synced with $peer';
+  }
 }

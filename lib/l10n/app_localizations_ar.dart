@@ -340,4 +340,33 @@ class SAr extends S {
 
   @override
   String get shareWithNearbyTitle => 'شارك محتوايا مع القريبين';
+
+  @override
+  String get composerTitle => 'منشور جديد';
+
+  @override
+  String get composerHint => 'إيه اللي بيحصل في منطقتك دلوقتي؟';
+
+  @override
+  String get composerPost => 'نشر';
+
+  @override
+  String get composerPhoto => 'صورة';
+
+  @override
+  String get composerVideo => 'فيديو';
+
+  @override
+  String get dmDelivered => 'وصلت';
+
+  @override
+  String get dmPending => 'في انتظار التوصيل';
+
+  @override
+  String get syncingNow => 'بيزامن...';
+
+  @override
+  String syncedJustNow(String peer) {
+    return 'اتزامن مع $peer';
+  }
 }
