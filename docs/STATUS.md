@@ -1,8 +1,8 @@
 # Mesh — Milestone Status
 
 ## Current State
-- **Completed**: **M0 (Languages + Settings)**, **M1 (Core Domain, Identity & Storage)**, **M2 (Network Mode — Hybrid Offline-First)**, **M3 (Sync Protocol + Transports + Nearby)**, **M4 (Fast Binary Transfer + DTN Routing)**, **M5 (UI Wiring + Composer)**, **M6 (Voice Calls & Voice Rooms)**, and **M7 (Android Native Layer)**.
-- `flutter analyze` = 0 issues, 98 tests passing (12 M0 + 42 M1 + 7 M2 + 5 M3 + 15 M4 + 4 M5 + 6 M6 + 7 M7, including smoke tests).
+- **Completed**: **M0 (Languages + Settings)**, **M1 (Core Domain, Identity & Storage)**, **M2 (Network Mode — Hybrid Offline-First)**, **M3 (Sync Protocol + Transports + Nearby)**, **M4 (Fast Binary Transfer + DTN Routing)**, **M5 (UI Wiring + Composer)**, **M6 (Voice Calls & Voice Rooms)**, **M7 (Android Native Layer)**, and **M8 (Integration & Hardening)**.
+- `flutter analyze` = 0 issues, 109 tests passing (12 M0 + 42 M1 + 7 M2 + 5 M3 + 15 M4 + 4 M5 + 6 M6 + 7 M7 + 11 M8, including smoke tests).
 
 ## Milestones
 - [x] **M0: Languages + Settings** — Done
@@ -61,6 +61,14 @@
   - **Dart Platform Bridges & Factories** (`lib/net/`): `android_nsd_discovery.dart`, `wifi_direct_transport.dart`, `mesh_foreground_service.dart`, `native_voice_engine.dart`, `voice_engine_factory*.dart`, `transport_factory*.dart`, and `lan_transport_io.dart` (upgraded with `NsdDiscovery`, `tcpNoDelay`, single-subscription incoming stream, serialized writes).
   - **Controller Wiring**: `NearbyController` handles incoming `Channel` connections automatically via `SyncSession`, plus `startFastHotspot()`, `stopFastHotspot()`, and `setBackgroundSyncEnabled()`; `main.dart` wires platform transport and voice engine.
   - Added `test/m7_android_native_test.dart` (7 tests: platform channel mocks + real TCP loopback `SyncSession` test).
+- [x] **M8: Integration & Hardening** — Done
+  - **Real Connectivity & Online Prompt**: Added `ConnectivityHelper.kt`, `AndroidConnectivityMonitor` (`lib/net/android_connectivity_monitor.dart`), and `connectivity_monitor_factory*.dart`, wired into `main.dart` and `AppShell` (`_OnlinePromptBanner` with Stay Offline / Go Online).
+  - **Runtime Permissions**: Added `PermissionHelper.kt` and `AndroidPermissions` (`lib/net/android_permissions.dart`) for `NEARBY_WIFI_DEVICES`, `POST_NOTIFICATIONS`, `ACCESS_FINE_LOCATION`, and `RECORD_AUDIO`.
+  - **Share-to-Mesh (`ACTION_SEND`)**: Added `ShareIntentHelper.kt`, `AndroidManifest.xml` intent filters (`image/*`, `video/*`), `ShareIntentBridge` (`lib/net/share_intent_bridge.dart`), and `ComposerSheet` media preview + `FeedController.createPost(isVideo:)`.
+  - **Parallel Multi-Stream Transfer**: Added `ParallelChunkTransfer` (`lib/net/parallel_transfer.dart`) with `SyncSession(extraWantChunks:)` for multi-channel chunk pipelining.
+  - **Nearby Quick Actions**: Added 5 GHz Fast Hotspot (`hotspot_pill`) and Background Mesh (`background_mesh_pill`) toggles in `NearbyScreen`.
+  - **L10n**: Added online prompt, hotspot, background mesh, and media attachment strings in `app_en.arb` & `app_ar.arb`.
+  - Added `test/m8_integration_test.dart` (11 tests).
 
 ## Deviations & Notes
 - `phosphoricons_flutter` is used instead of `phosphor_flutter` due to Flutter 3.50 making `IconData` a `final class` (`@RecordUse`).

@@ -15,7 +15,7 @@ import 'core/theme.dart';
 import 'data/store.dart';
 import 'data/store_factory.dart';
 import 'l10n/app_localizations.dart';
-import 'net/connectivity_monitor.dart';
+import 'net/connectivity_monitor_factory.dart';
 import 'net/mesh_foreground_service.dart';
 import 'net/native_voice_engine.dart';
 import 'net/network_mode_controller.dart';
@@ -53,8 +53,8 @@ Future<void> main() async {
   final chats = ChatsController(store: store, identity: identity);
   await chats.load();
 
-  // --- M2: Network Mode ---
-  final connectivity = MockConnectivityMonitor();
+  // --- M2/M8: Network Mode (real Android ConnectivityMonitor on device) ---
+  final connectivity = createPlatformConnectivityMonitor();
   final networkMode = NetworkModeController(
     settings: settings,
     connectivity: connectivity,

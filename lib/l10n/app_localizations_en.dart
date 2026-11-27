@@ -391,4 +391,30 @@ class SEn extends S {
 
   @override
   String get voiceLeave => 'Leave';
+
+  @override
+  String get onlinePromptTitle => 'Internet available';
+
+  @override
+  String get onlinePromptBody => 'Stay offline on local Mesh or sync online?';
+
+  @override
+  String get stayOffline => 'Stay offline';
+
+  @override
+  String get goOnline => 'Sync online';
+
+  @override
+  String get fastHotspot => '5 GHz Hotspot';
+
+  @override
+  String get fastHotspotActive => 'Hotspot On';
+
+  @override
+  String get backgroundMesh => 'Background Mesh';
+
+  @override
+  String mediaAttached(String size) {
+    return 'Media attached ($size)';
+  }
 }

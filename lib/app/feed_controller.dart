@@ -74,6 +74,7 @@ class FeedController extends ChangeNotifier {
   Future<Post> createPost({
     required String caption,
     Uint8List? imageBytes,
+    bool isVideo = false,
   }) async {
     String? blobHash;
     if (imageBytes != null && imageBytes.isNotEmpty) {
@@ -82,13 +83,17 @@ class FeedController extends ChangeNotifier {
       _blobCache[blobHash] = imageBytes;
     }
 
+    final postType = blobHash == null
+        ? 'text'
+        : (isVideo ? 'video' : 'photo');
+
     final env = await _identity.publish(
       store: _store,
       type: EnvelopeType.post,
       payload: {
         'authorName': _identity.displayName,
         'caption': caption.trim(),
-        'postType': blobHash != null ? 'photo' : 'text',
+        'postType': postType,
         // ignore: use_null_aware_elements
         if (blobHash != null) 'blobHash': blobHash,
       },

@@ -51,3 +51,13 @@ Recorded per spec instructions. These are decisions made when the spec was ambig
 20. **IMA-ADPCM in `NativeVoiceAudioEngine.kt`**: Uses 16 kHz mono PCM compressed via 4-bit IMA-ADPCM (~64 kbps, 164 bytes/20 ms frame) in pure Kotlin, avoiding external C/NDK Opus binaries while keeping low latency and self-contained frame headers.
 
 21. **Platform factories (`transport_factory.dart`, `voice_engine_factory.dart`)**: Use `Platform.isAndroid` on `dart:io` (so unit tests on Windows/Linux/macOS and Chrome web preview continue using `SimulatedPeerTransport` and `SimulatedVoiceAudioEngine`, while Android APK builds automatically use `LanTransport` + `NativeVoiceAudioEngine`).
+
+## M8
+
+22. **Real connectivity via `ConnectivityManager.NetworkCallback`**: `ConnectivityHelper.kt` replaces `MockConnectivityMonitor` on Android via `connectivity_monitor_factory*.dart`, enabling live Wi-Fi/cellular detection and the online-prompt notification/banner without `connectivity_plus` platform quirks.
+
+23. **Share-to-Mesh via `ACTION_SEND` instead of reading other apps' caches**: Android app sandboxing prevents reading TikTok/Instagram private caches directly. `ShareIntentHelper.kt` receives `ACTION_SEND` intents for `image/*` and `video/*`, copies the shared URI into Mesh's cache, and opens `ComposerSheet` with zero extra internet bandwidth.
+
+24. **Parallel multi-stream chunk transfer (`ParallelChunkTransfer`)**: Splits missing chunk hashes across N parallel TCP `Channel`s using `SyncSession(extraWantChunks:)` and delays `BYE` until requested chunks finish, maximizing throughput over 5 GHz Wi-Fi Direct / LAN.
+
+25. **Runtime permissions on Android startup**: `AppShell` requests mesh & notification permissions on Android via `AndroidPermissions` (`Platform.isAndroid` guarded so desktop tests and Chrome web preview do not invoke native channels).

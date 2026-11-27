@@ -1,13 +1,26 @@
+import 'dart:io';
+
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:image_picker/image_picker.dart';
 import 'package:phosphoricons_flutter/phosphoricons_flutter.dart';
 
 import '../../app/app_scope.dart';
 import '../../core/theme.dart';
 import '../../l10n/app_localizations.dart';
 
-/// Bottom-sheet composer for creating text posts (and later image/video posts).
+/// Bottom-sheet composer for creating text, photo, or video posts.
 class ComposerSheet extends StatefulWidget {
-  const ComposerSheet({super.key});
+  const ComposerSheet({
+    super.key,
+    this.initialMediaBytes,
+    this.initialIsVideo = false,
+    this.initialCaption = '',
+  });
+
+  final Uint8List? initialMediaBytes;
+  final bool initialIsVideo;
+  final String initialCaption;
 
   @override
   State<ComposerSheet> createState() => _ComposerSheetState();
@@ -15,7 +28,20 @@ class ComposerSheet extends StatefulWidget {
 
 class _ComposerSheetState extends State<ComposerSheet> {
   final _controller = TextEditingController();
+  final _picker = ImagePicker();
   bool _posting = false;
+  Uint8List? _mediaBytes;
+  bool _isVideo = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _mediaBytes = widget.initialMediaBytes;
+    _isVideo = widget.initialIsVideo;
+    if (widget.initialCaption.isNotEmpty) {
+      _controller.text = widget.initialCaption;
+    }
+  }
 
   @override
   void dispose() {
@@ -23,16 +49,39 @@ class _ComposerSheetState extends State<ComposerSheet> {
     super.dispose();
   }
 
+  Future<void> _pickMedia({required bool video}) async {
+    try {
+      final XFile? file = video
+          ? await _picker.pickVideo(source: ImageSource.gallery)
+          : await _picker.pickImage(source: ImageSource.gallery, imageQuality: 85);
+      if (file == null) return;
+      final bytes = kIsWeb
+          ? await file.readAsBytes()
+          : await File(file.path).readAsBytes();
+      if (!mounted) return;
+      setState(() {
+        _mediaBytes = bytes;
+        _isVideo = video;
+      });
+    } catch (_) {
+      // Ignore picker cancel or missing plugin in tests.
+    }
+  }
+
   Future<void> _post() async {
     final text = _controller.text.trim();
-    if (text.isEmpty) return;
+    if (text.isEmpty && _mediaBytes == null) return;
 
     final feed = AppScope.feedOf(context);
     if (feed == null) return;
 
     setState(() => _posting = true);
     try {
-      await feed.createPost(caption: text);
+      await feed.createPost(
+        caption: text,
+        imageBytes: _mediaBytes,
+        isVideo: _isVideo,
+      );
       if (mounted) Navigator.pop(context, true);
     } catch (_) {
       if (mounted) setState(() => _posting = false);
@@ -42,7 +91,8 @@ class _ComposerSheetState extends State<ComposerSheet> {
   @override
   Widget build(BuildContext context) {
     final s = S.of(context);
-    final canPost = _controller.text.trim().isNotEmpty && !_posting;
+    final canPost =
+        (_controller.text.trim().isNotEmpty || _mediaBytes != null) && !_posting;
 
     return SafeArea(
       child: Padding(
@@ -133,6 +183,48 @@ class _ComposerSheetState extends State<ComposerSheet> {
               ),
               onChanged: (_) => setState(() {}),
             ),
+            if (_mediaBytes != null) ...[
+              const SizedBox(height: AppSpacing.sm),
+              Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: AppSpacing.md,
+                  vertical: 8,
+                ),
+                decoration: BoxDecoration(
+                  color: AppColors.raised,
+                  borderRadius: BorderRadius.circular(AppRadii.card),
+                  border: Border.all(color: AppColors.accent, width: 1),
+                ),
+                child: Row(
+                  children: [
+                    Icon(
+                      _isVideo
+                          ? PhosphorIconsRegular.videoCamera
+                          : PhosphorIconsRegular.image,
+                      size: 16,
+                      color: AppColors.accent,
+                    ),
+                    const SizedBox(width: AppSpacing.sm),
+                    Expanded(
+                      child: Text(
+                        s.mediaAttached(
+                          '${(_mediaBytes!.length / (1024 * 1024)).toStringAsFixed(1)} MB',
+                        ),
+                        style: AppText.secondaryPaper,
+                      ),
+                    ),
+                    GestureDetector(
+                      onTap: () => setState(() => _mediaBytes = null),
+                      child: const Icon(
+                        PhosphorIconsRegular.x,
+                        size: 16,
+                        color: AppColors.muted,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
             const SizedBox(height: AppSpacing.md),
             // Attachment buttons row
             Row(
@@ -140,13 +232,13 @@ class _ComposerSheetState extends State<ComposerSheet> {
                 _AttachButton(
                   icon: PhosphorIconsRegular.image,
                   label: s.composerPhoto,
-                  onTap: () {},
+                  onTap: () => _pickMedia(video: false),
                 ),
                 const SizedBox(width: AppSpacing.md),
                 _AttachButton(
                   icon: PhosphorIconsRegular.videoCamera,
                   label: s.composerVideo,
-                  onTap: () {},
+                  onTap: () => _pickMedia(video: true),
                 ),
               ],
             ),

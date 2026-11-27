@@ -158,6 +158,7 @@ class SyncSession {
     required this.incoming,
     required this.send,
     this.protocolVersion = 1,
+    this.extraWantChunks = const [],
   });
 
   final Store store;
@@ -165,6 +166,7 @@ class SyncSession {
   final Stream<Uint8List> incoming;
   final Future<void> Function(Uint8List bytes) send;
   final int protocolVersion;
+  final List<String> extraWantChunks;
 
   Future<SyncResult> run({
     Duration timeout = const Duration(seconds: 10),
@@ -297,7 +299,9 @@ class SyncSession {
               }
               parsed.sort((a, b) => a.seq.compareTo(b.seq));
               // Collect blob hashes we need chunks for.
-              final neededChunkHashes = <String>[];
+              final neededChunkHashes = <String>[
+                ...extraWantChunks,
+              ];
               for (final env in parsed) {
                 final res = await store.putEnvelope(env);
                 if (res == PutEnvelopeResult.inserted) {
@@ -308,7 +312,8 @@ class SyncSession {
                     final manifest = await store.getBlobManifest(blobHash);
                     if (manifest != null) {
                       for (final ch in manifest.chunkHashes) {
-                        if (!await store.hasChunk(ch)) {
+                        if (!neededChunkHashes.contains(ch) &&
+                            !await store.hasChunk(ch)) {
                           neededChunkHashes.add(ch);
                         }
                       }
@@ -330,7 +335,7 @@ class SyncSession {
                 );
               }
 
-              if (!localByeSent) {
+              if (!localByeSent && neededChunkHashes.isEmpty) {
                 localByeSent = true;
                 await send(
                   const SyncFrame(type: SyncFrameType.bye, body: {}).encode(),
@@ -362,7 +367,14 @@ class SyncSession {
               break;
 
             case SyncFrameType.chunk:
-              // Chunk-done acknowledgement — nothing to do.
+              // Chunk transfer complete — now safe to send BYE if not sent yet.
+              if (!localByeSent) {
+                localByeSent = true;
+                await send(
+                  const SyncFrame(type: SyncFrameType.bye, body: {}).encode(),
+                );
+                maybeComplete();
+              }
               break;
 
             case SyncFrameType.bye:

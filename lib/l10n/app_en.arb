@@ -228,5 +228,20 @@
   "voiceMute": "Mute",
   "voiceUnmute": "Unmute",
   "voiceSpeaker": "Speaker",
-  "voiceLeave": "Leave"
+  "voiceLeave": "Leave",
+
+  "onlinePromptTitle": "Internet available",
+  "onlinePromptBody": "Stay offline on local Mesh or sync online?",
+  "stayOffline": "Stay offline",
+  "goOnline": "Sync online",
+  "fastHotspot": "5 GHz Hotspot",
+  "fastHotspotActive": "Hotspot On",
+  "backgroundMesh": "Background Mesh",
+  "mediaAttached": "Media attached ({size})"
+  ,
+  "@mediaAttached": {
+    "placeholders": {
+      "size": {"type": "String"}
+    }
+  }
 }

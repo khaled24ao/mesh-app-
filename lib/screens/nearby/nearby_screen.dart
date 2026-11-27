@@ -147,6 +147,43 @@ class _NearbyScreenState extends State<NearbyScreen>
                   ),
                   style: AppText.secondary,
                 ),
+                const SizedBox(height: AppSpacing.sm),
+                Wrap(
+                  spacing: AppSpacing.sm,
+                  runSpacing: AppSpacing.xs,
+                  children: [
+                    _QuickActionChip(
+                      key: const Key('hotspot_pill'),
+                      icon: PhosphorIconsRegular.wifiHigh,
+                      label: _nearby?.activeHotspot != null
+                          ? s.fastHotspotActive
+                          : s.fastHotspot,
+                      active: _nearby?.activeHotspot != null,
+                      onTap: () async {
+                        final nearby = _nearby;
+                        if (nearby == null) return;
+                        if (nearby.activeHotspot != null) {
+                          await nearby.stopFastHotspot();
+                        } else {
+                          await nearby.startFastHotspot();
+                        }
+                      },
+                    ),
+                    _QuickActionChip(
+                      key: const Key('background_mesh_pill'),
+                      icon: PhosphorIconsRegular.broadcast,
+                      label: s.backgroundMesh,
+                      active: _nearby?.isBackgroundSyncActive ?? false,
+                      onTap: () async {
+                        final nearby = _nearby;
+                        if (nearby == null) return;
+                        await nearby.setBackgroundSyncEnabled(
+                          !nearby.isBackgroundSyncActive,
+                        );
+                      },
+                    ),
+                  ],
+                ),
               ],
             ),
           ),
@@ -285,6 +322,56 @@ class _SegmentTab extends StatelessWidget {
             color: selected ? AppColors.paper : AppColors.muted,
             fontWeight: selected ? FontWeight.w600 : FontWeight.w400,
           ),
+        ),
+      ),
+    );
+  }
+}
+
+class _QuickActionChip extends StatelessWidget {
+  const _QuickActionChip({
+    super.key,
+    required this.icon,
+    required this.label,
+    required this.active,
+    required this.onTap,
+  });
+
+  final IconData icon;
+  final String label;
+  final bool active;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return GestureDetector(
+      onTap: onTap,
+      child: Container(
+        padding: const EdgeInsets.symmetric(
+          horizontal: AppSpacing.md,
+          vertical: 6,
+        ),
+        decoration: BoxDecoration(
+          color: active ? AppColors.accent : AppColors.raised,
+          borderRadius: BorderRadius.circular(AppRadii.pill),
+          border: Border.all(
+            color: active ? AppColors.accent : AppColors.hairline,
+            width: 1,
+          ),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(icon, size: 14, color: active ? AppColors.ink : AppColors.paper),
+            const SizedBox(width: 4),
+            Text(
+              label,
+              style: AppText.caption.copyWith(
+                color: active ? AppColors.ink : AppColors.paper,
+                fontWeight: active ? FontWeight.w600 : FontWeight.w400,
+              ),
+            ),
+          ],
         ),
       ),
     );

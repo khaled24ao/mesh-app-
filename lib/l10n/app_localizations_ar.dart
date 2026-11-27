@@ -387,4 +387,31 @@ class SAr extends S {
 
   @override
   String get voiceLeave => 'خروج';
+
+  @override
+  String get onlinePromptTitle => 'الإنترنت متاح دلوقتي';
+
+  @override
+  String get onlinePromptBody =>
+      'تحب تفضل أوفلاين على الشبكة المحلية ولا تزامن أونلاين؟';
+
+  @override
+  String get stayOffline => 'خليك أوفلاين';
+
+  @override
+  String get goOnline => 'زامن أونلاين';
+
+  @override
+  String get fastHotspot => 'هوتسبوت 5 GHz';
+
+  @override
+  String get fastHotspotActive => 'الهوتسبوت شغال';
+
+  @override
+  String get backgroundMesh => 'شغال في الخلفية';
+
+  @override
+  String mediaAttached(String size) {
+    return 'تم إرفاق ملف ($size)';
+  }
 }

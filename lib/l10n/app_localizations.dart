@@ -780,6 +780,54 @@ abstract class S {
   /// In en, this message translates to:
   /// **'Leave'**
   String get voiceLeave;
+
+  /// No description provided for @onlinePromptTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Internet available'**
+  String get onlinePromptTitle;
+
+  /// No description provided for @onlinePromptBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Stay offline on local Mesh or sync online?'**
+  String get onlinePromptBody;
+
+  /// No description provided for @stayOffline.
+  ///
+  /// In en, this message translates to:
+  /// **'Stay offline'**
+  String get stayOffline;
+
+  /// No description provided for @goOnline.
+  ///
+  /// In en, this message translates to:
+  /// **'Sync online'**
+  String get goOnline;
+
+  /// No description provided for @fastHotspot.
+  ///
+  /// In en, this message translates to:
+  /// **'5 GHz Hotspot'**
+  String get fastHotspot;
+
+  /// No description provided for @fastHotspotActive.
+  ///
+  /// In en, this message translates to:
+  /// **'Hotspot On'**
+  String get fastHotspotActive;
+
+  /// No description provided for @backgroundMesh.
+  ///
+  /// In en, this message translates to:
+  /// **'Background Mesh'**
+  String get backgroundMesh;
+
+  /// No description provided for @mediaAttached.
+  ///
+  /// In en, this message translates to:
+  /// **'Media attached ({size})'**
+  String mediaAttached(String size);
 }
 
 class _SDelegate extends LocalizationsDelegate<S> {

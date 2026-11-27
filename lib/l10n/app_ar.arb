@@ -228,5 +228,20 @@
   "voiceMute": "كتم",
   "voiceUnmute": "فتح المايك",
   "voiceSpeaker": "السماعة",
-  "voiceLeave": "خروج"
+  "voiceLeave": "خروج",
+
+  "onlinePromptTitle": "الإنترنت متاح دلوقتي",
+  "onlinePromptBody": "تحب تفضل أوفلاين على الشبكة المحلية ولا تزامن أونلاين؟",
+  "stayOffline": "خليك أوفلاين",
+  "goOnline": "زامن أونلاين",
+  "fastHotspot": "هوتسبوت 5 GHz",
+  "fastHotspotActive": "الهوتسبوت شغال",
+  "backgroundMesh": "شغال في الخلفية",
+  "mediaAttached": "تم إرفاق ملف ({size})"
+  ,
+  "@mediaAttached": {
+    "placeholders": {
+      "size": {"type": "String"}
+    }
+  }
 }
