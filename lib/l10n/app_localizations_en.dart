@@ -503,4 +503,37 @@ class SEn extends S {
 
   @override
   String get messageUser => 'Message';
+
+  @override
+  String get newChatTitle => 'New chat';
+
+  @override
+  String get searchChatsHint => 'Search chats...';
+
+  @override
+  String get voiceCallTitle => 'Voice call';
+
+  @override
+  String get callRinging => 'Ringing...';
+
+  @override
+  String get callConnected => 'Connected';
+
+  @override
+  String get callEnded => 'Call ended';
+
+  @override
+  String get callHangup => 'End';
+
+  @override
+  String get voiceNoteSent => 'Voice note';
+
+  @override
+  String get recordingVoice => 'Recording... tap mic to send';
+
+  @override
+  String get photoMessage => 'Photo';
+
+  @override
+  String get noPeersForChat => 'No nearby people synced yet';
 }

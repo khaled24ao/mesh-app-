@@ -1,6 +1,12 @@
+import 'dart:async';
+import 'dart:io';
+
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:image_picker/image_picker.dart';
 import 'package:phosphoricons_flutter/phosphoricons_flutter.dart';
 import '../../app/app_scope.dart';
+import '../../app/chats_controller.dart';
 import '../../core/formatting.dart';
 import '../../core/theme.dart';
 import '../../data/mock_data.dart';
@@ -9,6 +15,7 @@ import '../../l10n/app_localizations.dart';
 import '../../widgets/avatar.dart';
 import '../../widgets/common_widgets.dart';
 import '../../widgets/media_thumb.dart';
+import '../chats/voice_room_sheet.dart';
 
 class GroupChatScreen extends StatefulWidget {
   const GroupChatScreen({super.key});
@@ -18,16 +25,21 @@ class GroupChatScreen extends StatefulWidget {
 }
 
 class _GroupChatScreenState extends State<GroupChatScreen> {
-  late final List<ChatMessage> _messages;
+  late final List<ChatMessage> _mockMessages;
   final TextEditingController _inputController = TextEditingController();
   final ScrollController _scrollController = ScrollController();
+  final ImagePicker _picker = ImagePicker();
+  ChatsController? _chats;
   ChatMessage? _replyTarget;
   bool _hasText = false;
+  bool _recording = false;
+  int _recordSeconds = 0;
+  Timer? _recordTimer;
 
   @override
   void initState() {
     super.initState();
-    _messages = List.of(ChatsRepository.getGroupMessages());
+    _mockMessages = List.of(ChatsRepository.getGroupMessages());
     _inputController.addListener(() {
       final hasText = _inputController.text.trim().isNotEmpty;
       if (hasText != _hasText) {
@@ -37,37 +49,153 @@ class _GroupChatScreenState extends State<GroupChatScreen> {
   }
 
   @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final chats = AppScope.chatsOf(context);
+    if (chats != _chats) {
+      _chats?.removeListener(_onChatsChanged);
+      _chats = chats;
+      _chats?.addListener(_onChatsChanged);
+    }
+  }
+
+  void _onChatsChanged() {
+    if (mounted) setState(() {});
+  }
+
+  @override
   void dispose() {
+    _recordTimer?.cancel();
+    _chats?.removeListener(_onChatsChanged);
     _inputController.dispose();
     _scrollController.dispose();
     super.dispose();
   }
 
-  void _sendMessage() {
+  List<ChatMessage> get _messages {
+    final stored = (_chats?.groupMessages ?? const <DecryptedDm>[]).map(
+      (gm) => ChatMessage(
+        id: gm.id,
+        kind: gm.kind == 'voice' ? ChatMessageKind.voice : ChatMessageKind.text,
+        sender: gm.isMine ? 'أنا' : gm.senderName,
+        text: gm.text,
+        time: 'دلوقتي',
+        isMine: gm.isMine,
+        replyToSender: gm.replyToSender,
+        replyToText: gm.replyToText,
+        voiceDuration: gm.voiceDuration,
+      ),
+    );
+    return [..._mockMessages, ...stored];
+  }
+
+  Future<void> _sendMessage() async {
     final text = _inputController.text.trim();
     if (text.isEmpty) return;
 
-    setState(() {
-      _messages.add(
-        ChatMessage(
-          id: 'm_${DateTime.now().millisecondsSinceEpoch}',
-          kind: ChatMessageKind.text,
-          sender: 'أنا',
-          text: text,
-          time: 'دلوقتي',
-          isMine: true,
-          replyToSender: _replyTarget?.sender,
-          replyToText: _replyTarget == null
-              ? null
-              : (_replyTarget!.text.isNotEmpty
-                  ? _replyTarget!.text
-                  : (_replyTarget!.voiceDuration ?? 'رسالة')),
-        ),
-      );
-      _replyTarget = null;
-      _inputController.clear();
-    });
+    final reply = _replyTarget;
+    final replyText = reply == null
+        ? null
+        : (reply.text.isNotEmpty
+              ? reply.text
+              : (reply.voiceDuration ?? 'رسالة'));
+    _inputController.clear();
+    setState(() => _replyTarget = null);
 
+    if (_chats != null) {
+      await _chats!.sendGroupMessage(
+        text: text,
+        replyToSender: reply?.sender,
+        replyToText: replyText,
+      );
+    } else {
+      setState(() {
+        _mockMessages.add(
+          ChatMessage(
+            id: 'm_${DateTime.now().millisecondsSinceEpoch}',
+            kind: ChatMessageKind.text,
+            sender: 'أنا',
+            text: text,
+            time: 'دلوقتي',
+            isMine: true,
+            replyToSender: reply?.sender,
+            replyToText: replyText,
+          ),
+        );
+      });
+    }
+
+    _scrollToBottom();
+  }
+
+  Future<void> _pickAndSendImage() async {
+    try {
+      final file = await _picker.pickImage(
+        source: ImageSource.gallery,
+        imageQuality: 85,
+      );
+      if (file == null || !mounted) return;
+      final bytes = kIsWeb
+          ? await file.readAsBytes()
+          : await File(file.path).readAsBytes();
+      if (bytes.isEmpty || !mounted) return;
+      if (_chats != null) {
+        await _chats!.sendGroupMessage(
+          text: S.of(context).photoMessage,
+          kind: 'image',
+          mediaBytes: bytes,
+        );
+        _scrollToBottom();
+      }
+    } catch (_) {
+      // Ignore picker cancel or missing plugin in tests.
+    }
+  }
+
+  Future<void> _toggleVoiceRecord() async {
+    if (_recording) {
+      _recordTimer?.cancel();
+      final secs = _recordSeconds < 1 ? 1 : _recordSeconds;
+      setState(() {
+        _recording = false;
+        _recordSeconds = 0;
+      });
+      final durationLabel = '0:${secs.toString().padLeft(2, '0')}';
+      if (_chats != null) {
+        await _chats!.sendGroupMessage(
+          text: S.of(context).voiceNoteSent,
+          kind: 'voice',
+          mediaBytes: Uint8List(secs * 160),
+          voiceDuration: durationLabel,
+        );
+      } else {
+        setState(() {
+          _mockMessages.add(
+            ChatMessage(
+              id: 'm_${DateTime.now().millisecondsSinceEpoch}',
+              kind: ChatMessageKind.voice,
+              sender: 'أنا',
+              text: '',
+              time: 'دلوقتي',
+              isMine: true,
+              voiceDuration: durationLabel,
+            ),
+          );
+        });
+      }
+      _scrollToBottom();
+    } else {
+      setState(() {
+        _recording = true;
+        _recordSeconds = 0;
+      });
+      _recordTimer = Timer.periodic(const Duration(seconds: 1), (_) {
+        if (mounted) setState(() => _recordSeconds++);
+      });
+    }
+  }
+
+  void _scrollToBottom() {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (_scrollController.hasClients) {
         _scrollController.animateTo(
@@ -79,8 +207,26 @@ class _GroupChatScreenState extends State<GroupChatScreen> {
     });
   }
 
+  void _openVoiceRoom() {
+    if (AppScope.voiceOf(context) == null) {
+      showComingSoonSheet(context);
+      return;
+    }
+    showModalBottomSheet<void>(
+      context: context,
+      backgroundColor: AppColors.surface,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(
+          top: Radius.circular(AppRadii.sheetTop),
+        ),
+      ),
+      builder: (_) => const VoiceRoomSheet(),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
+    final messages = _messages;
     return Scaffold(
       backgroundColor: AppColors.ink,
       body: SafeArea(
@@ -88,7 +234,7 @@ class _GroupChatScreenState extends State<GroupChatScreen> {
           children: [
             _GroupHeader(
               onBack: () => Navigator.of(context).pop(),
-              onVoiceRoom: () => showComingSoonSheet(context),
+              onVoiceRoom: _openVoiceRoom,
               onMore: () => showComingSoonSheet(context),
             ),
             const HairlineDivider(),
@@ -99,9 +245,9 @@ class _GroupChatScreenState extends State<GroupChatScreen> {
                   horizontal: AppSpacing.lg,
                   vertical: AppSpacing.md,
                 ),
-                itemCount: _messages.length,
+                itemCount: messages.length,
                 itemBuilder: (context, index) {
-                  final msg = _messages[index];
+                  final msg = messages[index];
                   if (msg.kind == ChatMessageKind.datePill) {
                     return _CenteredPill(text: msg.text);
                   }
@@ -134,10 +280,10 @@ class _GroupChatScreenState extends State<GroupChatScreen> {
             _ChatInputBar(
               controller: _inputController,
               hasText: _hasText,
-              onAttach: () => showComingSoonSheet(context),
-              onSendOrMic: _hasText
-                  ? _sendMessage
-                  : () => showComingSoonSheet(context),
+              isRecording: _recording,
+              recordSeconds: _recordSeconds,
+              onAttach: _pickAndSendImage,
+              onSendOrMic: _hasText ? _sendMessage : _toggleVoiceRecord,
             ),
           ],
         ),
@@ -659,12 +805,16 @@ class _ChatInputBar extends StatelessWidget {
     required this.hasText,
     required this.onAttach,
     required this.onSendOrMic,
+    this.isRecording = false,
+    this.recordSeconds = 0,
   });
 
   final TextEditingController controller;
   final bool hasText;
   final VoidCallback onAttach;
   final VoidCallback onSendOrMic;
+  final bool isRecording;
+  final int recordSeconds;
 
   @override
   Widget build(BuildContext context) {
@@ -690,17 +840,24 @@ class _ChatInputBar extends StatelessWidget {
               child: Row(
                 children: [
                   Expanded(
-                    child: TextField(
-                      controller: controller,
-                      style: AppText.secondaryPaper,
-                      decoration: InputDecoration(
-                        hintText: S.of(context).typeMessage,
-                        hintStyle: AppText.secondary,
-                        border: InputBorder.none,
-                        isDense: true,
-                      ),
-                      onSubmitted: (_) => onSendOrMic(),
-                    ),
+                    child: isRecording
+                        ? Text(
+                            '${S.of(context).recordingVoice} (${recordSeconds}s)',
+                            style: AppText.secondary.copyWith(
+                              color: AppColors.accent,
+                            ),
+                          )
+                        : TextField(
+                            controller: controller,
+                            style: AppText.secondaryPaper,
+                            decoration: InputDecoration(
+                              hintText: S.of(context).typeMessage,
+                              hintStyle: AppText.secondary,
+                              border: InputBorder.none,
+                              isDense: true,
+                            ),
+                            onSubmitted: (_) => onSendOrMic(),
+                          ),
                   ),
                   IconButton(
                     onPressed: onAttach,
@@ -723,8 +880,8 @@ class _ChatInputBar extends StatelessWidget {
               width: 48,
               height: 48,
               alignment: Alignment.center,
-              decoration: const BoxDecoration(
-                color: AppColors.accent,
+              decoration: BoxDecoration(
+                color: isRecording ? AppColors.alert : AppColors.accent,
                 shape: BoxShape.circle,
               ),
               child: Icon(

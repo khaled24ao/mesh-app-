@@ -500,4 +500,37 @@ class SAr extends S {
 
   @override
   String get messageUser => 'مراسلة';
+
+  @override
+  String get newChatTitle => 'محادثة جديدة';
+
+  @override
+  String get searchChatsHint => 'ابحث في المحادثات...';
+
+  @override
+  String get voiceCallTitle => 'مكالمة صوتية';
+
+  @override
+  String get callRinging => 'بيرن...';
+
+  @override
+  String get callConnected => 'متصل';
+
+  @override
+  String get callEnded => 'المكالمة خلصت';
+
+  @override
+  String get callHangup => 'إنهاء';
+
+  @override
+  String get voiceNoteSent => 'رسالة صوتية';
+
+  @override
+  String get recordingVoice => 'بيسجل... اضغط المايك للإرسال';
+
+  @override
+  String get photoMessage => 'صورة';
+
+  @override
+  String get noPeersForChat => 'مفيش حد قريب اتزامن معاك لسه';
 }

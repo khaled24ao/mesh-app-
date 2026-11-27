@@ -75,3 +75,9 @@ Recorded per spec instructions. These are decisions made when the spec was ambig
 29. **Multi-image Carousel via `blobHashes`**: Carousel posts store multiple pinned blobs in `Store` and record their ordered SHA-256 hashes in `payload['blobHashes']`, allowing `PostCard` to render real `Image.memory` slides with `MediaThumb` fallback when a blob is not yet cached.
 
 30. **ReelsScreen merges real `videoPosts` with mock reels**: `ReelsScreen` prepends `FeedController.videoPosts` as `ReelItem`s above the repository mock reels and wires likes for real posts to `FeedController.toggleLike`.
+
+## M11
+
+31. **Group chat persistence via `postType: 'group_msg'`**: Neighborhood group messages use `EnvelopeType.post` with `payload['postType'] == 'group_msg'` so they sync across peers without altering the wire `EnvelopeType` enum, while `FeedController` ignores `group_msg` envelopes.
+
+32. **DM media & voice notes inside sealed payload**: Image and voice note blobs are stored pinned in `Store` and their `blobHash`, `kind`, `voiceDuration`, and `replyTo*` metadata are encrypted inside the X25519+XChaCha20-Poly1305 DM sealed box.

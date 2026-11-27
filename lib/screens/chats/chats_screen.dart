@@ -12,6 +12,7 @@ import '../../l10n/app_localizations.dart';
 import '../../widgets/avatar.dart';
 import '../../widgets/common_widgets.dart';
 import '../group_chat/group_chat_screen.dart';
+import 'dm_chat_screen.dart';
 import 'voice_room_sheet.dart';
 
 class ChatsScreen extends StatefulWidget {
@@ -24,6 +25,8 @@ class ChatsScreen extends StatefulWidget {
 class _ChatsScreenState extends State<ChatsScreen>
     with AutomaticKeepAliveClientMixin {
   ChatsController? _chats;
+  bool _searching = false;
+  final TextEditingController _searchCtrl = TextEditingController();
 
   @override
   bool get wantKeepAlive => true;
@@ -45,6 +48,7 @@ class _ChatsScreenState extends State<ChatsScreen>
 
   @override
   void dispose() {
+    _searchCtrl.dispose();
     _chats?.removeListener(_onChatsChanged);
     super.dispose();
   }
@@ -54,6 +58,84 @@ class _ChatsScreenState extends State<ChatsScreen>
       PageRouteBuilder<void>(
         transitionDuration: kRouteTransitionDuration,
         pageBuilder: (context, _, _) => const GroupChatScreen(),
+      ),
+    );
+  }
+
+  void _openDmChat(String peerId, String peerName) {
+    Navigator.of(context).push(
+      PageRouteBuilder<void>(
+        transitionDuration: kRouteTransitionDuration,
+        pageBuilder: (context, _, _) =>
+            DmChatScreen(peerId: peerId, peerName: peerName),
+      ),
+    );
+  }
+
+  void _openNewChatSheet() {
+    final s = S.of(context);
+    final feed = AppScope.feedOf(context);
+    final nearby = AppScope.nearbyOf(context);
+    final profiles = feed?.allProfiles ?? const [];
+    final peers = nearby?.peers ?? const [];
+
+    showModalBottomSheet<void>(
+      context: context,
+      backgroundColor: AppColors.surface,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(
+          top: Radius.circular(AppRadii.sheetTop),
+        ),
+      ),
+      builder: (ctx) => SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.all(AppSpacing.lg),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(s.newChatTitle, style: AppText.itemTitle),
+              const SizedBox(height: AppSpacing.md),
+              if (profiles.isEmpty && peers.isEmpty)
+                Padding(
+                  padding: const EdgeInsets.symmetric(vertical: AppSpacing.lg),
+                  child: Center(
+                    child: Text(s.noPeersForChat, style: AppText.secondary),
+                  ),
+                )
+              else ...[
+                ...profiles.map(
+                  (u) => ListTile(
+                    contentPadding: EdgeInsets.zero,
+                    leading: Avatar(name: u.displayName, size: 40),
+                    title: Text(u.displayName, style: AppText.listTitle),
+                    subtitle: Text(u.handle, style: AppText.micro),
+                    onTap: () {
+                      Navigator.of(ctx).pop();
+                      _openDmChat(u.userId, u.displayName);
+                    },
+                  ),
+                ),
+                ...peers.map(
+                  (p) => ListTile(
+                    contentPadding: EdgeInsets.zero,
+                    leading: Avatar(
+                      name: p.displayName,
+                      size: 40,
+                      ringState: AvatarRingState.inRange,
+                    ),
+                    title: Text(p.displayName, style: AppText.listTitle),
+                    subtitle: Text(p.peerId, style: AppText.micro),
+                    onTap: () {
+                      Navigator.of(ctx).pop();
+                      _openDmChat(p.peerId, p.displayName);
+                    },
+                  ),
+                ),
+              ],
+            ],
+          ),
+        ),
       ),
     );
   }
@@ -83,8 +165,19 @@ class _ChatsScreenState extends State<ChatsScreen>
     final lang = Localizations.localeOf(context).languageCode;
     final around = ChatsRepository.getAroundYou();
     final mockThreads = ChatsRepository.getThreads();
-    final dmThreads = _buildDmThreads();
-    final threads = [...dmThreads, ...mockThreads];
+    final dmEntries = _buildDmEntries();
+    final dmPeerMap = {for (final e in dmEntries) e.thread.id: e.peerId};
+    final allThreads = [...dmEntries.map((e) => e.thread), ...mockThreads];
+    final q = _searchCtrl.text.trim().toLowerCase();
+    final threads = q.isEmpty
+        ? allThreads
+        : allThreads
+            .where(
+              (t) =>
+                  t.title.toLowerCase().contains(q) ||
+                  t.lastMessage.toLowerCase().contains(q),
+            )
+            .toList();
     final topPad = MediaQuery.paddingOf(context).top;
 
     return CustomScrollView(
@@ -101,15 +194,24 @@ class _ChatsScreenState extends State<ChatsScreen>
               children: [
                 Expanded(child: ScreenTitle(s.chatsTitle)),
                 IconButton(
-                  onPressed: () => showComingSoonSheet(context),
-                  icon: const Icon(
-                    PhosphorIconsRegular.magnifyingGlass,
+                  key: const Key('chats_search_btn'),
+                  onPressed: () {
+                    setState(() {
+                      _searching = !_searching;
+                      if (!_searching) _searchCtrl.clear();
+                    });
+                  },
+                  icon: Icon(
+                    _searching
+                        ? PhosphorIconsRegular.x
+                        : PhosphorIconsRegular.magnifyingGlass,
                     size: 24,
                     color: AppColors.paper,
                   ),
                 ),
                 IconButton(
-                  onPressed: () => showComingSoonSheet(context),
+                  key: const Key('chats_new_btn'),
+                  onPressed: _openNewChatSheet,
                   icon: const Icon(
                     PhosphorIconsRegular.notePencil,
                     size: 24,
@@ -120,6 +222,36 @@ class _ChatsScreenState extends State<ChatsScreen>
             ),
           ),
         ),
+        if (_searching)
+          SliverToBoxAdapter(
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(
+                AppSpacing.lg,
+                0,
+                AppSpacing.lg,
+                AppSpacing.sm,
+              ),
+              child: Container(
+                padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
+                decoration: BoxDecoration(
+                  color: AppColors.surface,
+                  borderRadius: BorderRadius.circular(AppRadii.pill),
+                  border: Border.all(color: AppColors.hairline),
+                ),
+                child: TextField(
+                  controller: _searchCtrl,
+                  autofocus: true,
+                  style: AppText.body,
+                  decoration: InputDecoration(
+                    hintText: s.searchChatsHint,
+                    hintStyle: AppText.secondary,
+                    border: InputBorder.none,
+                  ),
+                  onChanged: (_) => setState(() {}),
+                ),
+              ),
+            ),
+          ),
         SliverToBoxAdapter(
           child: SizedBox(
             height: 92,
@@ -231,12 +363,15 @@ class _ChatsScreenState extends State<ChatsScreen>
           itemBuilder: (context, index) {
             final t = threads[index];
             final isDelivered = _chats?.isDelivered(t.id) ?? false;
+            final dmPeerId = dmPeerMap[t.id];
             return _ChatThreadRow(
               thread: t,
               isDelivered: isDelivered,
               onTap: t.isGroup
                   ? _openGroupChat
-                  : () => showComingSoonSheet(context),
+                  : (dmPeerId != null
+                        ? () => _openDmChat(dmPeerId, t.title)
+                        : () => showComingSoonSheet(context)),
             );
           },
         ),
@@ -244,7 +379,7 @@ class _ChatsScreenState extends State<ChatsScreen>
     );
   }
 
-  List<ChatThread> _buildDmThreads() {
+  List<({ChatThread thread, String peerId})> _buildDmEntries() {
     final chats = _chats;
     if (chats == null || chats.dms.isEmpty) return const [];
     final latestByPeer = <String, DecryptedDm>{};
@@ -253,15 +388,20 @@ class _ChatsScreenState extends State<ChatsScreen>
     }
     return latestByPeer.values.map((dm) {
       final delivered = chats.isDelivered(dm.id);
-      return ChatThread(
-        id: dm.id,
-        title: dm.peerId.length > 10
-            ? '${dm.peerId.substring(0, 8)}…'
-            : dm.peerId,
-        lastMessage: dm.text,
-        time: '',
-        isPending: dm.isMine && !delivered,
-        ringState: AvatarRingState.inRange,
+      final title = dm.peerId.length > 10
+          ? '${dm.peerId.substring(0, 8)}…'
+          : dm.peerId;
+      return (
+        peerId: dm.peerId,
+        thread: ChatThread(
+          id: dm.id,
+          title: title,
+          lastMessage: dm.text,
+          time: '',
+          isVoiceMessage: dm.kind == 'voice',
+          isPending: dm.isMine && !delivered,
+          ringState: AvatarRingState.inRange,
+        ),
       );
     }).toList();
   }

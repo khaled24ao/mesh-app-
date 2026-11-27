@@ -996,6 +996,72 @@ abstract class S {
   /// In en, this message translates to:
   /// **'Message'**
   String get messageUser;
+
+  /// No description provided for @newChatTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'New chat'**
+  String get newChatTitle;
+
+  /// No description provided for @searchChatsHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Search chats...'**
+  String get searchChatsHint;
+
+  /// No description provided for @voiceCallTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Voice call'**
+  String get voiceCallTitle;
+
+  /// No description provided for @callRinging.
+  ///
+  /// In en, this message translates to:
+  /// **'Ringing...'**
+  String get callRinging;
+
+  /// No description provided for @callConnected.
+  ///
+  /// In en, this message translates to:
+  /// **'Connected'**
+  String get callConnected;
+
+  /// No description provided for @callEnded.
+  ///
+  /// In en, this message translates to:
+  /// **'Call ended'**
+  String get callEnded;
+
+  /// No description provided for @callHangup.
+  ///
+  /// In en, this message translates to:
+  /// **'End'**
+  String get callHangup;
+
+  /// No description provided for @voiceNoteSent.
+  ///
+  /// In en, this message translates to:
+  /// **'Voice note'**
+  String get voiceNoteSent;
+
+  /// No description provided for @recordingVoice.
+  ///
+  /// In en, this message translates to:
+  /// **'Recording... tap mic to send'**
+  String get recordingVoice;
+
+  /// No description provided for @photoMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'Photo'**
+  String get photoMessage;
+
+  /// No description provided for @noPeersForChat.
+  ///
+  /// In en, this message translates to:
+  /// **'No nearby people synced yet'**
+  String get noPeersForChat;
 }
 
 class _SDelegate extends LocalizationsDelegate<S> {

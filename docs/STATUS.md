@@ -1,8 +1,8 @@
 # Mesh — Milestone Status
 
 ## Current State
-- **Completed**: **M0 (Languages + Settings)**, **M1 (Core Domain, Identity & Storage)**, **M2 (Network Mode — Hybrid Offline-First)**, **M3 (Sync Protocol + Transports + Nearby)**, **M4 (Fast Binary Transfer + DTN Routing)**, **M5 (UI Wiring + Composer)**, **M6 (Voice Calls & Voice Rooms)**, **M7 (Android Native Layer)**, **M8 (Integration & Hardening)**, **M9 (Full Social Engine)**, and **M10 (Real Media, Carousel, 24h Stories & Reels)**.
-- `flutter analyze` = 0 issues, 115 tests passing (12 M0 + 42 M1 + 7 M2 + 5 M3 + 15 M4 + 4 M5 + 6 M6 + 7 M7 + 11 M8 + 3 M9 + 3 M10, including smoke tests).
+- **Completed**: **M0 (Languages + Settings)**, **M1 (Core Domain, Identity & Storage)**, **M2 (Network Mode — Hybrid Offline-First)**, **M3 (Sync Protocol + Transports + Nearby)**, **M4 (Fast Binary Transfer + DTN Routing)**, **M5 (UI Wiring + Composer)**, **M6 (Voice Calls & Voice Rooms)**, **M7 (Android Native Layer)**, **M8 (Integration & Hardening)**, **M9 (Full Social Engine)**, **M10 (Real Media, Carousel, 24h Stories & Reels)**, and **M11 (Rich Chats, Voice Notes, Calls & Search)**.
+- `flutter analyze` = 0 issues, 118 tests passing (12 M0 + 42 M1 + 7 M2 + 5 M3 + 15 M4 + 4 M5 + 6 M6 + 7 M7 + 11 M8 + 3 M9 + 3 M10 + 3 M11, including smoke tests).
 
 ## Milestones
 - [x] **M0: Languages + Settings** — Done
@@ -79,6 +79,10 @@
   - **Models & FeedController**: Added `blobHash`/`authorId`/`expiresAt` to `StoryItem`, `blobHashes` to `Post`, and `postId`/`blobHash` to `ReelItem`. Added `activeStories` (24h TTL + block/mute filter), `videoPosts`, multi-image carousel blob storage, and `isStory` creation in `FeedController`.
   - **Composer & Feed**: Added multi-image picker (`pickMultiImage`) and story mode (`isStory: true`) to `ComposerSheet`; updated `PostCard` to render real `Image.memory` for single photos and carousel slides, `StoryViewer` to render real story images from blob cache, `HomeScreen` to merge active stories and open story composer from own story, and `ReelsScreen` to prepend real `videoPosts` with `FeedController.toggleLike` wiring.
   - Added `test/m10_media_stories_reels_test.dart` (3 tests).
+- [x] **M11: Rich Chats, Voice Notes, Calls & Search** — Done
+  - **ChatsController**: Extended `DecryptedDm` with `kind` (`text`/`image`/`voice`), `blobHash`, `voiceDuration`, `replyToSender`, `replyToText`, and `senderName`; added `dmsForPeer`, `groupMessages`, `sendGroupMessage`, and blob cache warming.
+  - **Screens**: Added `DmChatScreen` (1-on-1 encrypted DMs, photo attachments, voice note recording, swipe-to-reply, delivery ticks, voice call button) and `VoiceCallSheet` (wired to `VoiceController`). Wired `GroupChatScreen` to `ChatsController` + `VoiceRoomSheet`, `ChatsScreen` search & new-chat sheet, `UserProfileScreen` Message button, and `ReelsScreen` `+` / search buttons.
+  - Added `test/m11_rich_chats_calls_test.dart` (3 tests).
 
 ## Deviations & Notes
 - `phosphoricons_flutter` is used instead of `phosphor_flutter` due to Flutter 3.50 making `IconData` a `final class` (`@RecordUse`).

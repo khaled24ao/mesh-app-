@@ -279,5 +279,16 @@
   "unmuteUser": "إلغاء الكتم",
   "blockUser": "حظر",
   "unblockUser": "إلغاء الحظر",
-  "messageUser": "مراسلة"
+  "messageUser": "مراسلة",
+  "newChatTitle": "محادثة جديدة",
+  "searchChatsHint": "ابحث في المحادثات...",
+  "voiceCallTitle": "مكالمة صوتية",
+  "callRinging": "بيرن...",
+  "callConnected": "متصل",
+  "callEnded": "المكالمة خلصت",
+  "callHangup": "إنهاء",
+  "voiceNoteSent": "رسالة صوتية",
+  "recordingVoice": "بيسجل... اضغط المايك للإرسال",
+  "photoMessage": "صورة",
+  "noPeersForChat": "مفيش حد قريب اتزامن معاك لسه"
 }

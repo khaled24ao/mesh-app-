@@ -151,6 +151,9 @@ class FeedController extends ChangeNotifier {
     switch (env.type) {
       case EnvelopeType.post:
         final typeStr = (env.payload['postType'] as String?) ?? 'text';
+        if (typeStr == 'group_msg') {
+          break;
+        }
         if (typeStr == 'story') {
           final story = _storyFromEnvelope(env);
           if (story != null && !_storedStories.any((s) => s.id == story.id)) {

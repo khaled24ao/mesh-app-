@@ -13,6 +13,8 @@ import '../../l10n/app_localizations.dart';
 import '../../widgets/avatar.dart';
 import '../../widgets/common_widgets.dart';
 import '../../widgets/media_thumb.dart';
+import '../home/composer_sheet.dart';
+import '../home/search_screen.dart';
 
 class ReelsScreen extends StatefulWidget {
   const ReelsScreen({super.key});
@@ -188,7 +190,23 @@ class _ReelPageState extends State<_ReelPage>
           start: AppSpacing.lg,
           child: CircleOutlineButton(
             filled: false,
-            onTap: () => showComingSoonSheet(context),
+            onTap: () {
+              if (AppScope.feedOf(context) == null) {
+                showComingSoonSheet(context);
+                return;
+              }
+              showModalBottomSheet<bool>(
+                context: context,
+                isScrollControlled: true,
+                backgroundColor: AppColors.surface,
+                shape: const RoundedRectangleBorder(
+                  borderRadius: BorderRadius.vertical(
+                    top: Radius.circular(AppRadii.sheetTop),
+                  ),
+                ),
+                builder: (_) => const ComposerSheet(),
+              );
+            },
           ),
         ),
         PositionedDirectional(
@@ -197,7 +215,11 @@ class _ReelPageState extends State<_ReelPage>
           child: CircleOutlineButton(
             filled: false,
             icon: PhosphorIconsRegular.magnifyingGlass,
-            onTap: () => showComingSoonSheet(context),
+            onTap: () => Navigator.of(context).push(
+              MaterialPageRoute<void>(
+                builder: (_) => const SearchExploreScreen(),
+              ),
+            ),
           ),
         ),
         // End edge vertical stack of 4 actions

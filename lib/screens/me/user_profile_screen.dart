@@ -9,6 +9,7 @@ import '../../l10n/app_localizations.dart';
 import '../../widgets/avatar.dart';
 import '../../widgets/common_widgets.dart';
 import '../../widgets/media_thumb.dart';
+import '../chats/dm_chat_screen.dart';
 
 /// Displays any peer's profile (avatar, bio, stats, posts grid, Follow, Mute, Block).
 class UserProfileScreen extends StatefulWidget {
@@ -230,6 +231,25 @@ class _UserProfileScreenState extends State<UserProfileScreen> {
                               ),
                               onPressed: () => feed?.toggleFollow(widget.userId),
                               child: Text(isFollowing ? s.following : s.follow),
+                            ),
+                          ),
+                          const SizedBox(width: AppSpacing.sm),
+                          Expanded(
+                            child: OutlinedButton(
+                              key: const Key('user_profile_message_btn'),
+                              style: OutlinedButton.styleFrom(
+                                foregroundColor: AppColors.paper,
+                                side: const BorderSide(color: AppColors.hairline),
+                              ),
+                              onPressed: () => Navigator.of(context).push(
+                                MaterialPageRoute<void>(
+                                  builder: (_) => DmChatScreen(
+                                    peerId: widget.userId,
+                                    peerName: displayName,
+                                  ),
+                                ),
+                              ),
+                              child: Text(s.messageUser),
                             ),
                           ),
                         ],

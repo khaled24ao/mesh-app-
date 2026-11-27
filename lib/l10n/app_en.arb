@@ -279,5 +279,16 @@
   "unmuteUser": "Unmute",
   "blockUser": "Block",
   "unblockUser": "Unblock",
-  "messageUser": "Message"
+  "messageUser": "Message",
+  "newChatTitle": "New chat",
+  "searchChatsHint": "Search chats...",
+  "voiceCallTitle": "Voice call",
+  "callRinging": "Ringing...",
+  "callConnected": "Connected",
+  "callEnded": "Call ended",
+  "callHangup": "End",
+  "voiceNoteSent": "Voice note",
+  "recordingVoice": "Recording... tap mic to send",
+  "photoMessage": "Photo",
+  "noPeersForChat": "No nearby people synced yet"
 }
