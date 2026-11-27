@@ -38,7 +38,7 @@ class SEn extends S {
   String get hostTag => 'Host';
 
   @override
-  String get searchHint => 'Search here...';
+  String get searchHint => 'Search people, #tags, posts...';
 
   @override
   String get homeTitle => 'Home';
@@ -162,7 +162,7 @@ class SEn extends S {
   String get meTitle => 'Me';
 
   @override
-  String get editProfile => 'Edit';
+  String get editProfile => 'Edit profile';
 
   @override
   String get networkSection => 'Network';
@@ -417,4 +417,90 @@ class SEn extends S {
   String mediaAttached(String size) {
     return 'Media attached ($size)';
   }
+
+  @override
+  String get commentsTitle => 'Comments';
+
+  @override
+  String get commentsEmpty => 'No comments yet. Be the first!';
+
+  @override
+  String get commentHint => 'Add a comment...';
+
+  @override
+  String get profileBio => 'Bio';
+
+  @override
+  String get profileBioHint => 'Write something about yourself';
+
+  @override
+  String get profileDisplayName => 'Name';
+
+  @override
+  String get profileHandle => 'Username';
+
+  @override
+  String get profileSave => 'Save';
+
+  @override
+  String get profileSaved => 'Profile updated';
+
+  @override
+  String get followersLabel => 'Followers';
+
+  @override
+  String get followingLabel => 'Following';
+
+  @override
+  String get postsLabel => 'Posts';
+
+  @override
+  String get savedTab => 'Saved';
+
+  @override
+  String get savedEmpty => 'No saved posts yet';
+
+  @override
+  String get activityTitle => 'Activity';
+
+  @override
+  String get activityEmpty => 'No activity yet';
+
+  @override
+  String get activityLiked => 'liked your post';
+
+  @override
+  String activityCommented(String text) {
+    return 'commented: $text';
+  }
+
+  @override
+  String get activityFollowed => 'started following you';
+
+  @override
+  String get searchPeople => 'People';
+
+  @override
+  String get searchPosts => 'Posts';
+
+  @override
+  String get searchEmpty => 'No results found';
+
+  @override
+  String get deletePost => 'Delete post';
+
+  @override
+  String get muteUser => 'Mute';
+
+  @override
+  String get unmuteUser => 'Unmute';
+
+  @override
+  String get blockUser => 'Block';
+
+  @override
+  String get unblockUser => 'Unblock';
+
+  @override
+  String get messageUser => 'Message';
 }

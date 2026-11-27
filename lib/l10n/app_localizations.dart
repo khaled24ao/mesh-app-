@@ -154,7 +154,7 @@ abstract class S {
   /// No description provided for @searchHint.
   ///
   /// In en, this message translates to:
-  /// **'Search here...'**
+  /// **'Search people, #tags, posts...'**
   String get searchHint;
 
   /// No description provided for @homeTitle.
@@ -352,7 +352,7 @@ abstract class S {
   /// No description provided for @editProfile.
   ///
   /// In en, this message translates to:
-  /// **'Edit'**
+  /// **'Edit profile'**
   String get editProfile;
 
   /// No description provided for @networkSection.
@@ -828,6 +828,174 @@ abstract class S {
   /// In en, this message translates to:
   /// **'Media attached ({size})'**
   String mediaAttached(String size);
+
+  /// No description provided for @commentsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Comments'**
+  String get commentsTitle;
+
+  /// No description provided for @commentsEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No comments yet. Be the first!'**
+  String get commentsEmpty;
+
+  /// No description provided for @commentHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Add a comment...'**
+  String get commentHint;
+
+  /// No description provided for @profileBio.
+  ///
+  /// In en, this message translates to:
+  /// **'Bio'**
+  String get profileBio;
+
+  /// No description provided for @profileBioHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Write something about yourself'**
+  String get profileBioHint;
+
+  /// No description provided for @profileDisplayName.
+  ///
+  /// In en, this message translates to:
+  /// **'Name'**
+  String get profileDisplayName;
+
+  /// No description provided for @profileHandle.
+  ///
+  /// In en, this message translates to:
+  /// **'Username'**
+  String get profileHandle;
+
+  /// No description provided for @profileSave.
+  ///
+  /// In en, this message translates to:
+  /// **'Save'**
+  String get profileSave;
+
+  /// No description provided for @profileSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Profile updated'**
+  String get profileSaved;
+
+  /// No description provided for @followersLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Followers'**
+  String get followersLabel;
+
+  /// No description provided for @followingLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Following'**
+  String get followingLabel;
+
+  /// No description provided for @postsLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Posts'**
+  String get postsLabel;
+
+  /// No description provided for @savedTab.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved'**
+  String get savedTab;
+
+  /// No description provided for @savedEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No saved posts yet'**
+  String get savedEmpty;
+
+  /// No description provided for @activityTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Activity'**
+  String get activityTitle;
+
+  /// No description provided for @activityEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No activity yet'**
+  String get activityEmpty;
+
+  /// No description provided for @activityLiked.
+  ///
+  /// In en, this message translates to:
+  /// **'liked your post'**
+  String get activityLiked;
+
+  /// No description provided for @activityCommented.
+  ///
+  /// In en, this message translates to:
+  /// **'commented: {text}'**
+  String activityCommented(String text);
+
+  /// No description provided for @activityFollowed.
+  ///
+  /// In en, this message translates to:
+  /// **'started following you'**
+  String get activityFollowed;
+
+  /// No description provided for @searchPeople.
+  ///
+  /// In en, this message translates to:
+  /// **'People'**
+  String get searchPeople;
+
+  /// No description provided for @searchPosts.
+  ///
+  /// In en, this message translates to:
+  /// **'Posts'**
+  String get searchPosts;
+
+  /// No description provided for @searchEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No results found'**
+  String get searchEmpty;
+
+  /// No description provided for @deletePost.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete post'**
+  String get deletePost;
+
+  /// No description provided for @muteUser.
+  ///
+  /// In en, this message translates to:
+  /// **'Mute'**
+  String get muteUser;
+
+  /// No description provided for @unmuteUser.
+  ///
+  /// In en, this message translates to:
+  /// **'Unmute'**
+  String get unmuteUser;
+
+  /// No description provided for @blockUser.
+  ///
+  /// In en, this message translates to:
+  /// **'Block'**
+  String get blockUser;
+
+  /// No description provided for @unblockUser.
+  ///
+  /// In en, this message translates to:
+  /// **'Unblock'**
+  String get unblockUser;
+
+  /// No description provided for @messageUser.
+  ///
+  /// In en, this message translates to:
+  /// **'Message'**
+  String get messageUser;
 }
 
 class _SDelegate extends LocalizationsDelegate<S> {

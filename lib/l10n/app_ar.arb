@@ -237,11 +237,47 @@
   "fastHotspot": "هوتسبوت 5 GHz",
   "fastHotspotActive": "الهوتسبوت شغال",
   "backgroundMesh": "شغال في الخلفية",
-  "mediaAttached": "تم إرفاق ملف ({size})"
-  ,
+  "mediaAttached": "تم إرفاق ملف ({size})",
   "@mediaAttached": {
     "placeholders": {
       "size": {"type": "String"}
     }
-  }
+  },
+  "commentsTitle": "التعليقات",
+  "commentsEmpty": "مفيش تعليقات لسه، ابدأ أول تعليق!",
+  "commentHint": "اكتب تعليق...",
+  "editProfile": "تعديل الملف",
+  "profileBio": "النبذة",
+  "profileBioHint": "اكتب نبذة عنك",
+  "profileDisplayName": "الاسم",
+  "profileHandle": "اسم المستخدم",
+  "profileSave": "حفظ",
+  "profileSaved": "تم تحديث الملف",
+  "follow": "متابعة",
+  "following": "متابَع",
+  "followersLabel": "المتابِعون",
+  "followingLabel": "يتابع",
+  "postsLabel": "المنشورات",
+  "savedTab": "المحفوظات",
+  "savedEmpty": "مفيش منشورات محفوظة لسه",
+  "activityTitle": "النشاطات",
+  "activityEmpty": "مفيش نشاطات لسه",
+  "activityLiked": "أعجب بمنشورك",
+  "activityCommented": "علّق: {text}",
+  "@activityCommented": {
+    "placeholders": {
+      "text": {"type": "String"}
+    }
+  },
+  "activityFollowed": "بدأ يتابعك",
+  "searchHint": "ابحث عن أشخاص، هاشتاج، منشورات...",
+  "searchPeople": "أشخاص",
+  "searchPosts": "منشورات",
+  "searchEmpty": "مفيش نتائج",
+  "deletePost": "حذف المنشور",
+  "muteUser": "كتم",
+  "unmuteUser": "إلغاء الكتم",
+  "blockUser": "حظر",
+  "unblockUser": "إلغاء الحظر",
+  "messageUser": "مراسلة"
 }

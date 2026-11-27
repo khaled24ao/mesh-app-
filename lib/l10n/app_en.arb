@@ -237,11 +237,47 @@
   "fastHotspot": "5 GHz Hotspot",
   "fastHotspotActive": "Hotspot On",
   "backgroundMesh": "Background Mesh",
-  "mediaAttached": "Media attached ({size})"
-  ,
+  "mediaAttached": "Media attached ({size})",
   "@mediaAttached": {
     "placeholders": {
       "size": {"type": "String"}
     }
-  }
+  },
+  "commentsTitle": "Comments",
+  "commentsEmpty": "No comments yet. Be the first!",
+  "commentHint": "Add a comment...",
+  "editProfile": "Edit profile",
+  "profileBio": "Bio",
+  "profileBioHint": "Write something about yourself",
+  "profileDisplayName": "Name",
+  "profileHandle": "Username",
+  "profileSave": "Save",
+  "profileSaved": "Profile updated",
+  "follow": "Follow",
+  "following": "Following",
+  "followersLabel": "Followers",
+  "followingLabel": "Following",
+  "postsLabel": "Posts",
+  "savedTab": "Saved",
+  "savedEmpty": "No saved posts yet",
+  "activityTitle": "Activity",
+  "activityEmpty": "No activity yet",
+  "activityLiked": "liked your post",
+  "activityCommented": "commented: {text}",
+  "@activityCommented": {
+    "placeholders": {
+      "text": {"type": "String"}
+    }
+  },
+  "activityFollowed": "started following you",
+  "searchHint": "Search people, #tags, posts...",
+  "searchPeople": "People",
+  "searchPosts": "Posts",
+  "searchEmpty": "No results found",
+  "deletePost": "Delete post",
+  "muteUser": "Mute",
+  "unmuteUser": "Unmute",
+  "blockUser": "Block",
+  "unblockUser": "Unblock",
+  "messageUser": "Message"
 }

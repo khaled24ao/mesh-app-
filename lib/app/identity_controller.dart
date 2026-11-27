@@ -12,10 +12,8 @@ const String _kIdentityStorageKey = 'mesh.identity.v1';
 /// Manages the device's cryptographic identity (Ed25519 + X25519) and
 /// monotonic envelope sequence signing.
 class IdentityController extends ChangeNotifier {
-  IdentityController({
-    this._secureStorage,
-    IdentityKeys? initialKeys,
-  }) : _keys = initialKeys;
+  IdentityController({this._secureStorage, IdentityKeys? initialKeys})
+    : _keys = initialKeys;
 
   final FlutterSecureStorage? _secureStorage;
   IdentityKeys? _keys;
@@ -23,11 +21,15 @@ class IdentityController extends ChangeNotifier {
 
   String _displayName = 'خالد';
   String _handle = '@khaled_o';
+  String _bio = '';
+  String? _avatarBlobHash;
 
   IdentityKeys? get keys => _keys;
   String get userId => _keys?.userId ?? '';
   String get displayName => _displayName;
   String get handle => _handle;
+  String get bio => _bio;
+  String? get avatarBlobHash => _avatarBlobHash;
   bool get isReady => _initialized && _keys != null;
 
   Future<void> init({Store? store}) async {
@@ -58,18 +60,63 @@ class IdentityController extends ChangeNotifier {
       }
     }
 
+    if (store != null && _keys != null) {
+      final profiles = await store.getEnvelopes(
+        author: _keys!.userId,
+        type: EnvelopeType.profile,
+      );
+      if (profiles.isNotEmpty) {
+        final p = profiles.first.payload;
+        final dn = p['displayName'] as String?;
+        final h = p['handle'] as String?;
+        final b = p['bio'] as String?;
+        final av = p['avatarBlobHash'] as String?;
+        if (dn != null && dn.isNotEmpty) _displayName = dn;
+        if (h != null && h.isNotEmpty) _handle = h;
+        if (b != null) _bio = b;
+        if (av != null && av.isNotEmpty) _avatarBlobHash = av;
+      }
+    }
+
     _initialized = true;
     notifyListeners();
   }
 
-  void updateProfile({String? displayName, String? handle}) {
+  Future<void> updateProfile({
+    String? displayName,
+    String? handle,
+    String? bio,
+    Uint8List? avatarBytes,
+    Store? store,
+  }) async {
     if (displayName != null && displayName.trim().isNotEmpty) {
       _displayName = displayName.trim();
     }
     if (handle != null && handle.trim().isNotEmpty) {
-      _handle = handle.trim();
+      final raw = handle.trim();
+      _handle = raw.startsWith('@') ? raw : '@$raw';
+    }
+    if (bio != null) {
+      _bio = bio.trim();
+    }
+    if (avatarBytes != null && avatarBytes.isNotEmpty && store != null) {
+      final manifest = await store.putBlob(avatarBytes, pinned: true);
+      _avatarBlobHash = manifest.hash;
     }
     notifyListeners();
+
+    if (store != null) {
+      await publish(
+        store: store,
+        type: EnvelopeType.profile,
+        payload: {
+          'displayName': _displayName,
+          'handle': _handle,
+          'bio': _bio,
+          if (_avatarBlobHash != null) 'avatarBlobHash': _avatarBlobHash,
+        },
+      );
+    }
   }
 
   /// Creates, signs, and stores a new [Envelope] on this device's log.
@@ -85,8 +132,9 @@ class IdentityController extends ChangeNotifier {
     final heads = await store.getAuthorHeads();
     final currentSeq = heads[keys.userId] ?? 0;
     final nextSeq = currentSeq + 1;
-    final prevEnv =
-        currentSeq > 0 ? await store.getByAuthorSeq(keys.userId, currentSeq) : null;
+    final prevEnv = currentSeq > 0
+        ? await store.getByAuthorSeq(keys.userId, currentSeq)
+        : null;
 
     final env = await Envelope.createAndSign(
       keys: keys,

@@ -24,6 +24,7 @@ class Post {
   const Post({
     required this.id,
     required this.author,
+    this.authorId = '',
     required this.subline,
     required this.type,
     required this.mediaSeeds,
@@ -38,6 +39,7 @@ class Post {
 
   final String id;
   final String author;
+  final String authorId;
   final String subline;
   final PostType type;
   final List<int> mediaSeeds;
@@ -47,8 +49,67 @@ class Post {
   final int nearbyCount;
   final String? courierFrom;
   final String? duration;
-  /// SHA-256 hash of an attached image blob (from [Store]).
+
+  /// SHA-256 hash of an attached image/video blob (from [Store]).
   final String? blobHash;
+}
+
+class PostComment {
+  const PostComment({
+    required this.id,
+    required this.postId,
+    required this.authorId,
+    required this.authorName,
+    required this.text,
+    required this.createdAt,
+  });
+
+  final String id;
+  final String postId;
+  final String authorId;
+  final String authorName;
+  final String text;
+  final int createdAt;
+}
+
+class UserProfile {
+  const UserProfile({
+    required this.userId,
+    required this.displayName,
+    required this.handle,
+    this.bio = '',
+    this.avatarBlobHash,
+    this.updatedAt = 0,
+  });
+
+  final String userId;
+  final String displayName;
+  final String handle;
+  final String bio;
+  final String? avatarBlobHash;
+  final int updatedAt;
+}
+
+enum ActivityType { like, comment, follow }
+
+class ActivityItem {
+  const ActivityItem({
+    required this.id,
+    required this.type,
+    required this.actorId,
+    required this.actorName,
+    this.targetPostId,
+    this.previewText = '',
+    required this.createdAt,
+  });
+
+  final String id;
+  final ActivityType type;
+  final String actorId;
+  final String actorName;
+  final String? targetPostId;
+  final String previewText;
+  final int createdAt;
 }
 
 class ReelItem {
@@ -189,6 +250,7 @@ class NearbyDevice {
   final int signalLevel;
   final bool isHost;
   final bool isSharing;
+
   /// Normalized position from center (-1.0 to 1.0) on radar diagram.
   final double xFactor;
   final double yFactor;

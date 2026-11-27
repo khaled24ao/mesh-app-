@@ -12,6 +12,7 @@ import '../../widgets/avatar.dart';
 import '../../widgets/common_widgets.dart';
 import '../../widgets/media_thumb.dart';
 import '../settings/settings_screen.dart';
+import 'edit_profile_screen.dart';
 
 class MeScreen extends StatefulWidget {
   const MeScreen({super.key});
@@ -61,6 +62,15 @@ class _MeScreenState extends State<MeScreen>
       SnackBar(
         content: Text(S.of(context).clearDownloadedDone),
         backgroundColor: AppColors.surface,
+      ),
+    );
+  }
+
+  void _openEditProfile() {
+    Navigator.of(context).push(
+      PageRouteBuilder<void>(
+        transitionDuration: kRouteTransitionDuration,
+        pageBuilder: (context, _, _) => const EditProfileScreen(),
       ),
     );
   }
@@ -151,11 +161,21 @@ class _MeScreenState extends State<MeScreen>
                       children: [
                         Text(displayName, style: AppText.profileName),
                         Text(displayHandle, style: AppText.secondary),
+                        if ((identity?.bio ?? '').isNotEmpty) ...[
+                          const SizedBox(height: 2),
+                          Text(
+                            identity!.bio,
+                            style: AppText.caption,
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        ],
                       ],
                     ),
                   ),
                   GestureDetector(
-                    onTap: () => showComingSoonSheet(context),
+                    key: const Key('me_edit_profile_btn'),
+                    onTap: _openEditProfile,
                     child: Container(
                       padding: const EdgeInsets.symmetric(
                         horizontal: AppSpacing.lg,
@@ -325,6 +345,42 @@ class _MeScreenState extends State<MeScreen>
             ),
           ),
         ),
+        if ((_feed?.bookmarkedPosts ?? const []).isNotEmpty) ...[
+          SliverToBoxAdapter(
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(
+                AppSpacing.lg,
+                AppSpacing.lg,
+                AppSpacing.lg,
+                AppSpacing.sm,
+              ),
+              child: Text(s.savedTab, style: AppText.caption),
+            ),
+          ),
+          SliverPadding(
+            padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
+            sliver: SliverGrid.builder(
+              gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+                crossAxisCount: 3,
+                mainAxisSpacing: 2,
+                crossAxisSpacing: 2,
+                childAspectRatio: 1,
+              ),
+              itemCount: _feed!.bookmarkedPosts.length,
+              itemBuilder: (context, index) {
+                final bp = _feed!.bookmarkedPosts[index];
+                final bytes = _feed?.getCachedBlob(bp.blobHash);
+                if (bytes != null) {
+                  return Image.memory(bytes, fit: BoxFit.cover);
+                }
+                return MediaThumb(
+                  seed: bp.mediaSeeds.isNotEmpty ? bp.mediaSeeds.first : index,
+                  borderRadius: 4,
+                );
+              },
+            ),
+          ),
+        ],
         SliverToBoxAdapter(
           child: Padding(
             padding: const EdgeInsets.fromLTRB(

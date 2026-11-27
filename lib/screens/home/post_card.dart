@@ -11,6 +11,8 @@ import '../../l10n/app_localizations.dart';
 import '../../widgets/avatar.dart';
 import '../../widgets/common_widgets.dart';
 import '../../widgets/media_thumb.dart';
+import '../me/user_profile_screen.dart';
+import 'comments_sheet.dart';
 
 class PostCard extends StatefulWidget {
   const PostCard({super.key, required this.post});
@@ -67,6 +69,19 @@ class _PostCardState extends State<PostCard>
   }
 
   void _toggleLike({bool fromDoubleTap = false}) {
+    final feed = AppScope.feedOf(context);
+    if (feed != null) {
+      final currentlyLiked = feed.isLiked(widget.post.id);
+      if (fromDoubleTap) {
+        if (!currentlyLiked) {
+          feed.toggleLike(widget.post.id);
+        }
+        _heartAnim.forward(from: 0);
+      } else {
+        feed.toggleLike(widget.post.id);
+      }
+      return;
+    }
     setState(() {
       if (fromDoubleTap) {
         if (!_liked) {
@@ -81,6 +96,29 @@ class _PostCardState extends State<PostCard>
     if (fromDoubleTap) {
       _heartAnim.forward(from: 0);
     }
+  }
+
+  void _openComments() {
+    final feed = AppScope.feedOf(context);
+    if (feed == null) {
+      showComingSoonSheet(
+        context,
+        title: S.of(context).commentsSheetTitle,
+        message: S.of(context).commentsSheetSub,
+      );
+      return;
+    }
+    showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: AppColors.surface,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(
+          top: Radius.circular(AppRadii.sheetTop),
+        ),
+      ),
+      builder: (_) => CommentsSheet(postId: widget.post.id),
+    );
   }
 
   void _triggerDownload() {
@@ -98,6 +136,11 @@ class _PostCardState extends State<PostCard>
   @override
   Widget build(BuildContext context) {
     final post = widget.post;
+    final feed = AppScope.feedOf(context);
+    final isLiked = feed?.isLiked(post.id) ?? _liked;
+    final likesCount = feed?.likeCountFor(post) ?? _likesCount;
+    final commentsCount = feed?.commentCountFor(post) ?? post.comments;
+    final isBookmarked = feed?.isBookmarked(post.id) ?? false;
 
     return RepaintBoundary(
       child: Column(
@@ -143,16 +186,14 @@ class _PostCardState extends State<PostCard>
               vertical: AppSpacing.sm,
             ),
             child: _PostActions(
-              liked: _liked,
+              liked: isLiked,
+              bookmarked: isBookmarked,
               isDownloading: _isDownloading,
               isDownloaded: _isDownloaded,
               onToggleLike: () => _toggleLike(),
-              onComment: () => showComingSoonSheet(
-                context,
-                title: S.of(context).commentsSheetTitle,
-                message: S.of(context).commentsSheetSub,
-              ),
+              onComment: _openComments,
               onShare: () => showComingSoonSheet(context),
+              onToggleBookmark: () => feed?.toggleBookmark(post.id),
               onDownload: _triggerDownload,
             ),
           ),
@@ -168,7 +209,7 @@ class _PostCardState extends State<PostCard>
               children: [
                 Text(
                   applyDigits(
-                    S.of(context).likesCount(_likesCount),
+                    S.of(context).likesCount(likesCount),
                     digitMode: AppScope.settingsOf(context).digitMode,
                     languageCode: Localizations.localeOf(context).languageCode,
                   ),
@@ -185,14 +226,10 @@ class _PostCardState extends State<PostCard>
                 ],
                 const SizedBox(height: 4),
                 GestureDetector(
-                  onTap: () => showComingSoonSheet(
-                    context,
-                    title: S.of(context).commentsSheetTitle,
-                    message: S.of(context).commentsSheetSub,
-                  ),
+                  onTap: _openComments,
                   child: Text(
                     applyDigits(
-                      S.of(context).viewComments(post.comments),
+                      S.of(context).viewComments(commentsCount),
                       digitMode: AppScope.settingsOf(context).digitMode,
                       languageCode: Localizations.localeOf(context)
                           .languageCode,
@@ -375,29 +412,93 @@ class _PostHeader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final s = S.of(context);
+    final feed = AppScope.feedOf(context);
+    final identity = AppScope.identityOf(context);
+    final isOwn = post.authorId.isNotEmpty && post.authorId == identity?.userId;
+
     return Row(
       children: [
-        Avatar(name: post.author, size: 40),
-        const SizedBox(width: AppSpacing.md),
         Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(post.author, style: AppText.listTitle),
-              Text(post.subline, style: AppText.micro),
+          child: GestureDetector(
+            onTap: () => Navigator.of(context).push(
+              MaterialPageRoute<void>(
+                builder: (_) => UserProfileScreen(
+                  userId: post.authorId,
+                  fallbackName: post.author,
+                ),
+              ),
+            ),
+            child: Row(
+              children: [
+                Avatar(name: post.author, size: 40),
+                const SizedBox(width: AppSpacing.md),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(post.author, style: AppText.listTitle),
+                      Text(post.subline, style: AppText.micro),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+        if (feed != null && post.authorId.isNotEmpty)
+          PopupMenuButton<String>(
+            icon: const Icon(
+              PhosphorIconsRegular.dotsThree,
+              size: 24,
+              color: AppColors.muted,
+            ),
+            color: AppColors.surface,
+            padding: EdgeInsets.zero,
+            onSelected: (v) {
+              if (v == 'delete') {
+                feed.deletePost(post.id);
+              } else if (v == 'mute') {
+                feed.muteUser(post.authorId);
+              } else if (v == 'block') {
+                feed.blockUser(post.authorId);
+              }
+            },
+            itemBuilder: (_) => [
+              if (isOwn)
+                PopupMenuItem(
+                  value: 'delete',
+                  child: Text(
+                    s.deletePost,
+                    style: AppText.body.copyWith(color: AppColors.alert),
+                  ),
+                ),
+              if (!isOwn) ...[
+                PopupMenuItem(
+                  value: 'mute',
+                  child: Text(s.muteUser, style: AppText.body),
+                ),
+                PopupMenuItem(
+                  value: 'block',
+                  child: Text(
+                    s.blockUser,
+                    style: AppText.body.copyWith(color: AppColors.alert),
+                  ),
+                ),
+              ],
             ],
+          )
+        else
+          IconButton(
+            onPressed: () => showComingSoonSheet(context),
+            icon: const Icon(
+              PhosphorIconsRegular.dotsThree,
+              size: 24,
+              color: AppColors.muted,
+            ),
+            padding: EdgeInsets.zero,
+            constraints: const BoxConstraints(),
           ),
-        ),
-        IconButton(
-          onPressed: () => showComingSoonSheet(context),
-          icon: const Icon(
-            PhosphorIconsRegular.dotsThree,
-            size: 24,
-            color: AppColors.muted,
-          ),
-          padding: EdgeInsets.zero,
-          constraints: const BoxConstraints(),
-        ),
       ],
     );
   }
@@ -441,20 +542,24 @@ class _CourierTag extends StatelessWidget {
 class _PostActions extends StatelessWidget {
   const _PostActions({
     required this.liked,
+    required this.bookmarked,
     required this.isDownloading,
     required this.isDownloaded,
     required this.onToggleLike,
     required this.onComment,
     required this.onShare,
+    required this.onToggleBookmark,
     required this.onDownload,
   });
 
   final bool liked;
+  final bool bookmarked;
   final bool isDownloading;
   final bool isDownloaded;
   final VoidCallback onToggleLike;
   final VoidCallback onComment;
   final VoidCallback onShare;
+  final VoidCallback onToggleBookmark;
   final VoidCallback onDownload;
 
   @override
@@ -488,6 +593,17 @@ class _PostActions extends StatelessWidget {
           ),
         ),
         const Spacer(),
+        GestureDetector(
+          onTap: onToggleBookmark,
+          child: Icon(
+            bookmarked
+                ? PhosphorIconsFill.bookmarkSimple
+                : PhosphorIconsRegular.bookmarkSimple,
+            size: 24,
+            color: bookmarked ? AppColors.accent : AppColors.paper,
+          ),
+        ),
+        const SizedBox(width: AppSpacing.md),
         GestureDetector(
           onTap: onDownload,
           child: isDownloading

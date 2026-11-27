@@ -61,3 +61,9 @@ Recorded per spec instructions. These are decisions made when the spec was ambig
 24. **Parallel multi-stream chunk transfer (`ParallelChunkTransfer`)**: Splits missing chunk hashes across N parallel TCP `Channel`s using `SyncSession(extraWantChunks:)` and delays `BYE` until requested chunks finish, maximizing throughput over 5 GHz Wi-Fi Direct / LAN.
 
 25. **Runtime permissions on Android startup**: `AppShell` requests mesh & notification permissions on Android via `AndroidPermissions` (`Platform.isAndroid` guarded so desktop tests and Chrome web preview do not invoke native channels).
+
+## M9
+
+26. **Event-sourced social state in `FeedController.load()`**: Replays all stored envelopes oldest-first (`all.reversed`) so state transitions like like → unlike, follow → unfollow, and post → delete converge deterministically across syncs without a central server.
+
+27. **Local-only bookmarks, mute, and block**: Bookmarks, muted users, and blocked users are stored locally per device and never broadcast as public envelopes, preserving user privacy while filtering blocked/muted authors from the feed and search results.

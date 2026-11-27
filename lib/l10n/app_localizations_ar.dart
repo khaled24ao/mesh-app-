@@ -37,7 +37,7 @@ class SAr extends S {
   String get hostTag => 'هوست';
 
   @override
-  String get searchHint => 'دور هنا...';
+  String get searchHint => 'ابحث عن أشخاص، هاشتاج، منشورات...';
 
   @override
   String get homeTitle => 'الرئيسية';
@@ -83,7 +83,7 @@ class SAr extends S {
   String get follow => 'متابعة';
 
   @override
-  String get following => 'بتتابع';
+  String get following => 'متابَع';
 
   @override
   String get save => 'حفظ';
@@ -160,7 +160,7 @@ class SAr extends S {
   String get meTitle => 'أنا';
 
   @override
-  String get editProfile => 'تعديل';
+  String get editProfile => 'تعديل الملف';
 
   @override
   String get networkSection => 'الشبكة';
@@ -414,4 +414,90 @@ class SAr extends S {
   String mediaAttached(String size) {
     return 'تم إرفاق ملف ($size)';
   }
+
+  @override
+  String get commentsTitle => 'التعليقات';
+
+  @override
+  String get commentsEmpty => 'مفيش تعليقات لسه، ابدأ أول تعليق!';
+
+  @override
+  String get commentHint => 'اكتب تعليق...';
+
+  @override
+  String get profileBio => 'النبذة';
+
+  @override
+  String get profileBioHint => 'اكتب نبذة عنك';
+
+  @override
+  String get profileDisplayName => 'الاسم';
+
+  @override
+  String get profileHandle => 'اسم المستخدم';
+
+  @override
+  String get profileSave => 'حفظ';
+
+  @override
+  String get profileSaved => 'تم تحديث الملف';
+
+  @override
+  String get followersLabel => 'المتابِعون';
+
+  @override
+  String get followingLabel => 'يتابع';
+
+  @override
+  String get postsLabel => 'المنشورات';
+
+  @override
+  String get savedTab => 'المحفوظات';
+
+  @override
+  String get savedEmpty => 'مفيش منشورات محفوظة لسه';
+
+  @override
+  String get activityTitle => 'النشاطات';
+
+  @override
+  String get activityEmpty => 'مفيش نشاطات لسه';
+
+  @override
+  String get activityLiked => 'أعجب بمنشورك';
+
+  @override
+  String activityCommented(String text) {
+    return 'علّق: $text';
+  }
+
+  @override
+  String get activityFollowed => 'بدأ يتابعك';
+
+  @override
+  String get searchPeople => 'أشخاص';
+
+  @override
+  String get searchPosts => 'منشورات';
+
+  @override
+  String get searchEmpty => 'مفيش نتائج';
+
+  @override
+  String get deletePost => 'حذف المنشور';
+
+  @override
+  String get muteUser => 'كتم';
+
+  @override
+  String get unmuteUser => 'إلغاء الكتم';
+
+  @override
+  String get blockUser => 'حظر';
+
+  @override
+  String get unblockUser => 'إلغاء الحظر';
+
+  @override
+  String get messageUser => 'مراسلة';
 }

@@ -14,8 +14,10 @@ import '../../l10n/app_localizations.dart';
 import '../../widgets/avatar.dart';
 import '../../widgets/common_widgets.dart';
 import '../videos/videos_screen.dart';
+import 'activity_screen.dart';
 import 'composer_sheet.dart';
 import 'post_card.dart';
+import 'search_screen.dart';
 import 'story_viewer.dart';
 
 class HomeScreen extends StatefulWidget {
@@ -123,6 +125,24 @@ class _HomeScreenState extends State<HomeScreen>
     );
   }
 
+  void _openActivity() {
+    Navigator.of(context).push(
+      PageRouteBuilder<void>(
+        transitionDuration: kRouteTransitionDuration,
+        pageBuilder: (context, _, _) => const ActivityScreen(),
+      ),
+    );
+  }
+
+  void _openSearch() {
+    Navigator.of(context).push(
+      PageRouteBuilder<void>(
+        transitionDuration: kRouteTransitionDuration,
+        pageBuilder: (context, _, _) => const SearchExploreScreen(),
+      ),
+    );
+  }
+
   void _openComposer() {
     if (AppScope.feedOf(context) == null) {
       showComingSoonSheet(context);
@@ -172,8 +192,9 @@ class _HomeScreenState extends State<HomeScreen>
               padding: EdgeInsets.only(top: topPad),
               child: _HomeTopBar(
                 onCreateTap: _openComposer,
+                onSearchTap: _openSearch,
                 onVideosTap: _openVideos,
-                onBellTap: () => showComingSoonSheet(context),
+                onBellTap: _openActivity,
               ),
             ),
           ),
@@ -217,11 +238,13 @@ class _HomeScreenState extends State<HomeScreen>
 class _HomeTopBar extends StatelessWidget {
   const _HomeTopBar({
     required this.onCreateTap,
+    required this.onSearchTap,
     required this.onVideosTap,
     required this.onBellTap,
   });
 
   final VoidCallback onCreateTap;
+  final VoidCallback onSearchTap;
   final VoidCallback onVideosTap;
   final VoidCallback onBellTap;
 
@@ -237,6 +260,15 @@ class _HomeTopBar extends StatelessWidget {
           const SizedBox(width: AppSpacing.md),
           CircleOutlineButton(onTap: onCreateTap),
           const Spacer(),
+          IconButton(
+            key: const Key('home_search_btn'),
+            onPressed: onSearchTap,
+            icon: const Icon(
+              PhosphorIconsRegular.magnifyingGlass,
+              size: 24,
+              color: AppColors.paper,
+            ),
+          ),
           IconButton(
             key: const Key('home_videos_btn'),
             onPressed: onVideosTap,
