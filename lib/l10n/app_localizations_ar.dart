@@ -533,4 +533,64 @@ class SAr extends S {
 
   @override
   String get noPeersForChat => 'مفيش حد قريب اتزامن معاك لسه';
+
+  @override
+  String get notifyDmsTitle => 'الرسائل الخاصة';
+
+  @override
+  String get notifyNearbyTitle => 'الأجهزة القريبة';
+
+  @override
+  String get appLockTitle => 'قفل التطبيق برقم سري';
+
+  @override
+  String get appLockSetPin => 'تعيين رقم سري من 4 أرقام';
+
+  @override
+  String get appLockRemovePin => 'إلغاء القفل';
+
+  @override
+  String get appLockEnterPin => 'اكتب الرقم السري لفتح Mesh';
+
+  @override
+  String get appLockWrongPin => 'الرقم السري غلط';
+
+  @override
+  String get blockedUsersTitle => 'الحسابات المحظورة';
+
+  @override
+  String get noBlockedUsers => 'مفيش حسابات محظورة';
+
+  @override
+  String get backupIdentityTitle => 'نسخ واسترجاع الهوية';
+
+  @override
+  String get backupCopyHint => 'نسخ مفتاح الاسترجاع';
+
+  @override
+  String get backupCopied => 'تم نسخ مفتاح الاسترجاع';
+
+  @override
+  String get restoreIdentityHint => 'الصق مفتاح الاسترجاع هنا';
+
+  @override
+  String get restoreAction => 'استرجاع';
+
+  @override
+  String get restoreSuccess => 'تم استرجاع الهوية';
+
+  @override
+  String get restoreFailed => 'مفتاح الاسترجاع غير صالح';
+
+  @override
+  String get cacheLimitTitle => 'الحد الأقصى للكاش';
+
+  @override
+  String get clearCacheAction => 'مسح الملفات المؤقتة';
+
+  @override
+  String get relayUrlTitle => 'رابط خادم الترحيل (اختياري)';
+
+  @override
+  String get relayUrlHint => 'https://relay.example.com';
 }

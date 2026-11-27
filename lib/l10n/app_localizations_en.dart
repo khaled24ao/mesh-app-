@@ -536,4 +536,64 @@ class SEn extends S {
 
   @override
   String get noPeersForChat => 'No nearby people synced yet';
+
+  @override
+  String get notifyDmsTitle => 'Direct messages';
+
+  @override
+  String get notifyNearbyTitle => 'Nearby peers';
+
+  @override
+  String get appLockTitle => 'App lock PIN';
+
+  @override
+  String get appLockSetPin => 'Set 4-digit PIN';
+
+  @override
+  String get appLockRemovePin => 'Remove PIN';
+
+  @override
+  String get appLockEnterPin => 'Enter PIN to unlock Mesh';
+
+  @override
+  String get appLockWrongPin => 'Incorrect PIN';
+
+  @override
+  String get blockedUsersTitle => 'Blocked users';
+
+  @override
+  String get noBlockedUsers => 'No blocked users';
+
+  @override
+  String get backupIdentityTitle => 'Identity backup & recovery';
+
+  @override
+  String get backupCopyHint => 'Copy backup key';
+
+  @override
+  String get backupCopied => 'Backup key copied';
+
+  @override
+  String get restoreIdentityHint => 'Paste backup key to restore';
+
+  @override
+  String get restoreAction => 'Restore';
+
+  @override
+  String get restoreSuccess => 'Identity restored';
+
+  @override
+  String get restoreFailed => 'Invalid backup key';
+
+  @override
+  String get cacheLimitTitle => 'Cache limit';
+
+  @override
+  String get clearCacheAction => 'Clear downloaded cache';
+
+  @override
+  String get relayUrlTitle => 'Optional relay URL';
+
+  @override
+  String get relayUrlHint => 'https://relay.example.com';
 }

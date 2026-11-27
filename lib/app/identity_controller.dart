@@ -151,6 +151,48 @@ class IdentityController extends ChangeNotifier {
     return env;
   }
 
+  /// Exports a portable JSON-base64 backup token containing the cryptographic
+  /// keys and profile metadata so the user can recover their identity.
+  String exportBackupToken() {
+    if (_keys == null) return '';
+    final data = <String, dynamic>{
+      'keys': _keys!.toJson(),
+      'displayName': _displayName,
+      'handle': _handle,
+      'bio': _bio,
+    };
+    return base64UrlEncode(utf8.encode(jsonEncode(data)));
+  }
+
+  /// Restores cryptographic identity and profile metadata from a backup token.
+  Future<bool> restoreFromBackupToken(String token, {Store? store}) async {
+    try {
+      final raw = utf8.decode(base64Url.decode(token.trim()));
+      final map = jsonDecode(raw) as Map<String, dynamic>;
+      final restoredKeys = IdentityKeys.fromJson(
+        map['keys'] as Map<String, dynamic>,
+      );
+      _keys = restoredKeys;
+      final dn = map['displayName'] as String?;
+      final h = map['handle'] as String?;
+      final b = map['bio'] as String?;
+      if (dn != null && dn.isNotEmpty) _displayName = dn;
+      if (h != null && h.isNotEmpty) _handle = h;
+      if (b != null) _bio = b;
+      _initialized = true;
+      if (_secureStorage != null) {
+        await _secureStorage.write(
+          key: _kIdentityStorageKey,
+          value: jsonEncode(_keys!.toJson()),
+        );
+      }
+      notifyListeners();
+      return true;
+    } catch (_) {
+      return false;
+    }
+  }
+
   /// Resets the device identity (used by "Delete all local data").
   Future<void> resetIdentity() async {
     _keys = await generateIdentityKeys();

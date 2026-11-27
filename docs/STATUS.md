@@ -1,8 +1,8 @@
 # Mesh — Milestone Status
 
 ## Current State
-- **Completed**: **M0 (Languages + Settings)**, **M1 (Core Domain, Identity & Storage)**, **M2 (Network Mode — Hybrid Offline-First)**, **M3 (Sync Protocol + Transports + Nearby)**, **M4 (Fast Binary Transfer + DTN Routing)**, **M5 (UI Wiring + Composer)**, **M6 (Voice Calls & Voice Rooms)**, **M7 (Android Native Layer)**, **M8 (Integration & Hardening)**, **M9 (Full Social Engine)**, **M10 (Real Media, Carousel, 24h Stories & Reels)**, and **M11 (Rich Chats, Voice Notes, Calls & Search)**.
-- `flutter analyze` = 0 issues, 118 tests passing (12 M0 + 42 M1 + 7 M2 + 5 M3 + 15 M4 + 4 M5 + 6 M6 + 7 M7 + 11 M8 + 3 M9 + 3 M10 + 3 M11, including smoke tests).
+- **Completed**: **M0 (Languages + Settings)**, **M1 (Core Domain, Identity & Storage)**, **M2 (Network Mode — Hybrid Offline-First)**, **M3 (Sync Protocol + Transports + Nearby)**, **M4 (Fast Binary Transfer + DTN Routing)**, **M5 (UI Wiring + Composer)**, **M6 (Voice Calls & Voice Rooms)**, **M7 (Android Native Layer)**, **M8 (Integration & Hardening)**, **M9 (Full Social Engine)**, **M10 (Real Media, Carousel, 24h Stories & Reels)**, **M11 (Rich Chats, Voice Notes, Calls & Search)**, and **M12 (Security, Backup, Settings & Relay)**.
+- `flutter analyze` = 0 issues, 122 tests passing (12 M0 + 42 M1 + 7 M2 + 5 M3 + 15 M4 + 4 M5 + 6 M6 + 7 M7 + 11 M8 + 3 M9 + 3 M10 + 3 M11 + 4 M12, including smoke tests).
 
 ## Milestones
 - [x] **M0: Languages + Settings** — Done
@@ -83,6 +83,11 @@
   - **ChatsController**: Extended `DecryptedDm` with `kind` (`text`/`image`/`voice`), `blobHash`, `voiceDuration`, `replyToSender`, `replyToText`, and `senderName`; added `dmsForPeer`, `groupMessages`, `sendGroupMessage`, and blob cache warming.
   - **Screens**: Added `DmChatScreen` (1-on-1 encrypted DMs, photo attachments, voice note recording, swipe-to-reply, delivery ticks, voice call button) and `VoiceCallSheet` (wired to `VoiceController`). Wired `GroupChatScreen` to `ChatsController` + `VoiceRoomSheet`, `ChatsScreen` search & new-chat sheet, `UserProfileScreen` Message button, and `ReelsScreen` `+` / search buttons.
   - Added `test/m11_rich_chats_calls_test.dart` (3 tests).
+- [x] **M12: Security, Backup, Settings & Relay** — Done
+  - **Identity Backup & Recovery**: Added `exportBackupToken()` & `restoreFromBackupToken()` to `IdentityController` for portable key & profile recovery.
+  - **Transport Encryption & Relay**: Added pure-Dart `TransportCipher` (`lib/domain/transport_cipher.dart`, X25519 + XChaCha20-Poly1305 AEAD frame encryption) and `ConfiguredRelay` (`lib/net/relay.dart`).
+  - **App Lock PIN & Complete Settings**: Added `notifyDms`, `notifyNearby`, `cacheLimitMb`, `appLockPin`, and `relayUrl` to `SettingsController`; added `AppLockGate` wrapping `AppShell` in `main.dart`; replaced all "coming soon" rows in `SettingsScreen` with real Notifications, Privacy & Security (PIN, Backup/Restore, Blocked Users), Storage & Cache Limit, and Relay/About sheets.
+  - Added `test/m12_security_backup_settings_test.dart` (4 tests).
 
 ## Deviations & Notes
 - `phosphoricons_flutter` is used instead of `phosphor_flutter` due to Flutter 3.50 making `IconData` a `final class` (`@RecordUse`).

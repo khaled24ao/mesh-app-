@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'app/app_lock_gate.dart';
 import 'app/app_scope.dart';
 import 'app/chats_controller.dart';
 import 'app/feed_controller.dart';
@@ -181,7 +182,7 @@ class _MeshAppState extends State<MeshApp> {
                 child: child ?? const SizedBox.shrink(),
               );
             },
-            home: const AppShell(),
+            home: const AppLockGate(child: AppShell()),
           );
         },
       ),

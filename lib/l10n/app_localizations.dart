@@ -1062,6 +1062,126 @@ abstract class S {
   /// In en, this message translates to:
   /// **'No nearby people synced yet'**
   String get noPeersForChat;
+
+  /// No description provided for @notifyDmsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Direct messages'**
+  String get notifyDmsTitle;
+
+  /// No description provided for @notifyNearbyTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Nearby peers'**
+  String get notifyNearbyTitle;
+
+  /// No description provided for @appLockTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'App lock PIN'**
+  String get appLockTitle;
+
+  /// No description provided for @appLockSetPin.
+  ///
+  /// In en, this message translates to:
+  /// **'Set 4-digit PIN'**
+  String get appLockSetPin;
+
+  /// No description provided for @appLockRemovePin.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove PIN'**
+  String get appLockRemovePin;
+
+  /// No description provided for @appLockEnterPin.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter PIN to unlock Mesh'**
+  String get appLockEnterPin;
+
+  /// No description provided for @appLockWrongPin.
+  ///
+  /// In en, this message translates to:
+  /// **'Incorrect PIN'**
+  String get appLockWrongPin;
+
+  /// No description provided for @blockedUsersTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Blocked users'**
+  String get blockedUsersTitle;
+
+  /// No description provided for @noBlockedUsers.
+  ///
+  /// In en, this message translates to:
+  /// **'No blocked users'**
+  String get noBlockedUsers;
+
+  /// No description provided for @backupIdentityTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Identity backup & recovery'**
+  String get backupIdentityTitle;
+
+  /// No description provided for @backupCopyHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy backup key'**
+  String get backupCopyHint;
+
+  /// No description provided for @backupCopied.
+  ///
+  /// In en, this message translates to:
+  /// **'Backup key copied'**
+  String get backupCopied;
+
+  /// No description provided for @restoreIdentityHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Paste backup key to restore'**
+  String get restoreIdentityHint;
+
+  /// No description provided for @restoreAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Restore'**
+  String get restoreAction;
+
+  /// No description provided for @restoreSuccess.
+  ///
+  /// In en, this message translates to:
+  /// **'Identity restored'**
+  String get restoreSuccess;
+
+  /// No description provided for @restoreFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Invalid backup key'**
+  String get restoreFailed;
+
+  /// No description provided for @cacheLimitTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Cache limit'**
+  String get cacheLimitTitle;
+
+  /// No description provided for @clearCacheAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear downloaded cache'**
+  String get clearCacheAction;
+
+  /// No description provided for @relayUrlTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Optional relay URL'**
+  String get relayUrlTitle;
+
+  /// No description provided for @relayUrlHint.
+  ///
+  /// In en, this message translates to:
+  /// **'https://relay.example.com'**
+  String get relayUrlHint;
 }
 
 class _SDelegate extends LocalizationsDelegate<S> {

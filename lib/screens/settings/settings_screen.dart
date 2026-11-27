@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:phosphoricons_flutter/phosphoricons_flutter.dart';
 
 import '../../app/app_scope.dart';
@@ -183,21 +184,38 @@ class SettingsScreen extends StatelessWidget {
                       ),
                     ),
                     SectionRow(
+                      key: const Key('settings_notifications_row'),
                       title: s.settingsNotifications,
-                      trailing: _ComingSoonPill(label: s.comingSoonTag),
-                      onTap: () => showComingSoonSheet(context),
+                      trailing: const DirectionalIcon(
+                        PhosphorIconsRegular.caretRight,
+                        size: 18,
+                        color: AppColors.muted,
+                      ),
+                      onTap: () => _showNotificationsSheet(context, settings),
                     ),
                     SectionRow(
+                      key: const Key('settings_privacy_row'),
                       title: s.settingsPrivacy,
-                      trailing: _ComingSoonPill(label: s.comingSoonTag),
-                      onTap: () => showComingSoonSheet(context),
+                      trailing: const DirectionalIcon(
+                        PhosphorIconsRegular.caretRight,
+                        size: 18,
+                        color: AppColors.muted,
+                      ),
+                      onTap: () => _showPrivacySecuritySheet(context, settings),
                     ),
                     SectionRow(
+                      key: const Key('settings_storage_row'),
                       title: s.settingsStorage,
-                      trailing: _ComingSoonPill(label: s.comingSoonTag),
-                      onTap: () => showComingSoonSheet(context),
+                      subtitle: '${settings.cacheLimitMb} MB',
+                      trailing: const DirectionalIcon(
+                        PhosphorIconsRegular.caretRight,
+                        size: 18,
+                        color: AppColors.muted,
+                      ),
+                      onTap: () => _showStorageSheet(context, settings),
                     ),
                     SectionRow(
+                      key: const Key('settings_about_row'),
                       title: s.settingsAbout,
                       subtitle: applyDigits(
                         '${s.appName} v1.0.0',
@@ -205,7 +223,7 @@ class SettingsScreen extends StatelessWidget {
                         languageCode: lang,
                       ),
                       showDivider: false,
-                      onTap: () => showComingSoonSheet(context),
+                      onTap: () => _showRelayAboutSheet(context, settings),
                     ),
                   ],
                 ),
@@ -397,6 +415,309 @@ class SettingsScreen extends StatelessWidget {
     );
   }
 
+  void _showNotificationsSheet(
+    BuildContext context,
+    SettingsController settings,
+  ) {
+    final s = S.of(context);
+    showModalBottomSheet<void>(
+      context: context,
+      backgroundColor: AppColors.surface,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setSheetState) => SafeArea(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const SizedBox(height: AppSpacing.md),
+              SwitchListTile.adaptive(
+                title: Text(s.notifyDmsTitle, style: AppText.body),
+                value: settings.notifyDms,
+                activeThumbColor: AppColors.accent,
+                onChanged: (v) {
+                  settings.setNotifyDms(v);
+                  setSheetState(() {});
+                },
+              ),
+              SwitchListTile.adaptive(
+                title: Text(s.notifyNearbyTitle, style: AppText.body),
+                value: settings.notifyNearby,
+                activeThumbColor: AppColors.accent,
+                onChanged: (v) {
+                  settings.setNotifyNearby(v);
+                  setSheetState(() {});
+                },
+              ),
+              const SizedBox(height: AppSpacing.md),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  void _showPrivacySecuritySheet(
+    BuildContext context,
+    SettingsController settings,
+  ) {
+    final s = S.of(context);
+    final feed = AppScope.feedOf(context);
+    final identity = AppScope.identityOf(context);
+    final pinCtrl = TextEditingController();
+    final restoreCtrl = TextEditingController();
+
+    showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: AppColors.surface,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setSheetState) {
+          final blocked = feed?.blockedIds.toList() ?? const <String>[];
+          return SafeArea(
+            child: Padding(
+              padding: EdgeInsets.fromLTRB(
+                AppSpacing.lg,
+                AppSpacing.md,
+                AppSpacing.lg,
+                MediaQuery.viewInsetsOf(ctx).bottom + AppSpacing.lg,
+              ),
+              child: SingleChildScrollView(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(s.appLockTitle, style: AppText.itemTitle),
+                    const SizedBox(height: AppSpacing.sm),
+                    if (settings.hasAppLock)
+                      OutlinedButton(
+                        onPressed: () {
+                          settings.setAppLockPin(null);
+                          setSheetState(() {});
+                        },
+                        child: Text(s.appLockRemovePin),
+                      )
+                    else
+                      Row(
+                        children: [
+                          Expanded(
+                            child: TextField(
+                              controller: pinCtrl,
+                              keyboardType: TextInputType.number,
+                              obscureText: true,
+                              maxLength: 6,
+                              style: AppText.body,
+                              decoration: InputDecoration(
+                                hintText: s.appLockSetPin,
+                                counterText: '',
+                              ),
+                            ),
+                          ),
+                          const SizedBox(width: AppSpacing.sm),
+                          ElevatedButton(
+                            onPressed: () {
+                              if (pinCtrl.text.trim().length >= 4) {
+                                settings.setAppLockPin(pinCtrl.text);
+                                pinCtrl.clear();
+                                setSheetState(() {});
+                              }
+                            },
+                            child: Text(s.profileSave),
+                          ),
+                        ],
+                      ),
+                    const SizedBox(height: AppSpacing.lg),
+                    Text(s.backupIdentityTitle, style: AppText.itemTitle),
+                    const SizedBox(height: AppSpacing.sm),
+                    if (identity != null)
+                      OutlinedButton.icon(
+                        icon: const Icon(PhosphorIconsRegular.copy, size: 18),
+                        label: Text(s.backupCopyHint),
+                        onPressed: () async {
+                          final token = identity.exportBackupToken();
+                          await Clipboard.setData(ClipboardData(text: token));
+                          if (ctx.mounted) {
+                            ScaffoldMessenger.of(ctx).showSnackBar(
+                              SnackBar(content: Text(s.backupCopied)),
+                            );
+                          }
+                        },
+                      ),
+                    const SizedBox(height: AppSpacing.sm),
+                    Row(
+                      children: [
+                        Expanded(
+                          child: TextField(
+                            controller: restoreCtrl,
+                            style: AppText.micro,
+                            decoration: InputDecoration(
+                              hintText: s.restoreIdentityHint,
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: AppSpacing.sm),
+                        ElevatedButton(
+                          onPressed: () async {
+                            final ok =
+                                await identity?.restoreFromBackupToken(
+                                  restoreCtrl.text,
+                                  store: AppScope.storeOf(context),
+                                ) ??
+                                false;
+                            if (ctx.mounted) {
+                              ScaffoldMessenger.of(ctx).showSnackBar(
+                                SnackBar(
+                                  content: Text(
+                                    ok ? s.restoreSuccess : s.restoreFailed,
+                                  ),
+                                ),
+                              );
+                              if (ok) restoreCtrl.clear();
+                            }
+                          },
+                          child: Text(s.restoreAction),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: AppSpacing.lg),
+                    Text(s.blockedUsersTitle, style: AppText.itemTitle),
+                    const SizedBox(height: AppSpacing.sm),
+                    if (blocked.isEmpty)
+                      Text(s.noBlockedUsers, style: AppText.secondary)
+                    else
+                      ...blocked.map(
+                        (uid) => ListTile(
+                          contentPadding: EdgeInsets.zero,
+                          title: Text(uid, style: AppText.micro),
+                          trailing: TextButton(
+                            onPressed: () {
+                              feed?.unblockUser(uid);
+                              setSheetState(() {});
+                            },
+                            child: Text(s.unblockUser),
+                          ),
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+            ),
+          );
+        },
+      ),
+    );
+  }
+
+  void _showStorageSheet(
+    BuildContext context,
+    SettingsController settings,
+  ) {
+    final s = S.of(context);
+    final feed = AppScope.feedOf(context);
+    const limits = [100, 250, 500, 1000];
+    showModalBottomSheet<void>(
+      context: context,
+      backgroundColor: AppColors.surface,
+      builder: (ctx) => SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(
+                AppSpacing.lg,
+                AppSpacing.md,
+                AppSpacing.lg,
+                AppSpacing.sm,
+              ),
+              child: Text(s.cacheLimitTitle, style: AppText.itemTitle),
+            ),
+            for (final mb in limits)
+              _OptionTile(
+                title: '$mb MB',
+                selected: settings.cacheLimitMb == mb,
+                onTap: () {
+                  settings.setCacheLimitMb(mb);
+                  Navigator.pop(ctx);
+                },
+              ),
+            if (feed != null)
+              ListTile(
+                leading: const Icon(
+                  PhosphorIconsRegular.trash,
+                  color: AppColors.alert,
+                ),
+                title: Text(
+                  s.clearCacheAction,
+                  style: AppText.body.copyWith(color: AppColors.alert),
+                ),
+                onTap: () async {
+                  await feed.clearDownloadedCache();
+                  if (ctx.mounted) Navigator.pop(ctx);
+                },
+              ),
+            const SizedBox(height: AppSpacing.sm),
+          ],
+        ),
+      ),
+    );
+  }
+
+  void _showRelayAboutSheet(
+    BuildContext context,
+    SettingsController settings,
+  ) {
+    final s = S.of(context);
+    final identity = AppScope.identityOf(context);
+    final relayCtrl = TextEditingController(text: settings.relayUrl);
+    showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: AppColors.surface,
+      builder: (ctx) => SafeArea(
+        child: Padding(
+          padding: EdgeInsets.fromLTRB(
+            AppSpacing.lg,
+            AppSpacing.md,
+            AppSpacing.lg,
+            MediaQuery.viewInsetsOf(ctx).bottom + AppSpacing.lg,
+          ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text('${s.appName} v1.0.0', style: AppText.itemTitle),
+              if (identity != null && identity.userId.isNotEmpty) ...[
+                const SizedBox(height: 4),
+                Text(identity.userId, style: AppText.micro),
+              ],
+              const SizedBox(height: AppSpacing.md),
+              Text(s.relayUrlTitle, style: AppText.caption),
+              const SizedBox(height: AppSpacing.xs),
+              Row(
+                children: [
+                  Expanded(
+                    child: TextField(
+                      controller: relayCtrl,
+                      style: AppText.body,
+                      decoration: InputDecoration(hintText: s.relayUrlHint),
+                    ),
+                  ),
+                  const SizedBox(width: AppSpacing.sm),
+                  ElevatedButton(
+                    onPressed: () {
+                      settings.setRelayUrl(relayCtrl.text);
+                      Navigator.pop(ctx);
+                    },
+                    child: Text(s.profileSave),
+                  ),
+                ],
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
   void _confirmDeleteAll(BuildContext context, SettingsController settings) {
     final s = S.of(context);
     showDialog<void>(
@@ -454,28 +775,6 @@ class _OptionTile extends StatelessWidget {
             )
           : null,
       onTap: onTap,
-    );
-  }
-}
-
-class _ComingSoonPill extends StatelessWidget {
-  const _ComingSoonPill({required this.label});
-
-  final String label;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.symmetric(
-        horizontal: AppSpacing.sm,
-        vertical: 3,
-      ),
-      decoration: BoxDecoration(
-        color: AppColors.raised,
-        borderRadius: BorderRadius.circular(AppRadii.pill),
-        border: Border.all(color: AppColors.hairline, width: 1),
-      ),
-      child: Text(label, style: AppText.micro),
     );
   }
 }

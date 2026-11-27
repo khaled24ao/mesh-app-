@@ -81,3 +81,9 @@ Recorded per spec instructions. These are decisions made when the spec was ambig
 31. **Group chat persistence via `postType: 'group_msg'`**: Neighborhood group messages use `EnvelopeType.post` with `payload['postType'] == 'group_msg'` so they sync across peers without altering the wire `EnvelopeType` enum, while `FeedController` ignores `group_msg` envelopes.
 
 32. **DM media & voice notes inside sealed payload**: Image and voice note blobs are stored pinned in `Store` and their `blobHash`, `kind`, `voiceDuration`, and `replyTo*` metadata are encrypted inside the X25519+XChaCha20-Poly1305 DM sealed box.
+
+## M12
+
+33. **App Lock PIN stored as keyed hash**: `SettingsController` hashes the optional App Lock PIN with a deterministic keyed digest before saving to `SharedPreferences` and gates `AppShell` via `AppLockGate` only when a PIN is configured.
+
+34. **Portable identity backup token**: `IdentityController.exportBackupToken()` encodes Ed25519/X25519 keys + profile metadata as base64url JSON for offline QR/clipboard backup and recovery.
