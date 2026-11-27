@@ -10,6 +10,9 @@ class StoryItem {
     required this.mediaSeed,
     this.isOwn = false,
     this.seen = false,
+    this.blobHash,
+    this.authorId = '',
+    this.expiresAt,
   });
 
   final String id;
@@ -18,6 +21,9 @@ class StoryItem {
   final int mediaSeed;
   final bool isOwn;
   final bool seen;
+  final String? blobHash;
+  final String authorId;
+  final int? expiresAt;
 }
 
 class Post {
@@ -35,6 +41,7 @@ class Post {
     this.courierFrom,
     this.duration,
     this.blobHash,
+    this.blobHashes = const [],
   });
 
   final String id;
@@ -52,6 +59,8 @@ class Post {
 
   /// SHA-256 hash of an attached image/video blob (from [Store]).
   final String? blobHash;
+  /// SHA-256 hashes for multi-image carousel posts.
+  final List<String> blobHashes;
 }
 
 class PostComment {
@@ -123,6 +132,8 @@ class ReelItem {
     required this.commentsLabel,
     required this.nearbyCount,
     required this.mediaSeed,
+    this.postId,
+    this.blobHash,
   });
 
   final String id;
@@ -134,6 +145,8 @@ class ReelItem {
   final String commentsLabel;
   final int nearbyCount;
   final int mediaSeed;
+  final String? postId;
+  final String? blobHash;
 }
 
 enum VideoDownloadState { idle, downloading, downloaded }

@@ -67,3 +67,11 @@ Recorded per spec instructions. These are decisions made when the spec was ambig
 26. **Event-sourced social state in `FeedController.load()`**: Replays all stored envelopes oldest-first (`all.reversed`) so state transitions like like → unlike, follow → unfollow, and post → delete converge deterministically across syncs without a central server.
 
 27. **Local-only bookmarks, mute, and block**: Bookmarks, muted users, and blocked users are stored locally per device and never broadcast as public envelopes, preserving user privacy while filtering blocked/muted authors from the feed and search results.
+
+## M10
+
+28. **24h Stories via `postType: 'story'`**: Stories are stored as `EnvelopeType.post` envelopes with `postType: 'story'` and an `expiresAt` timestamp (+24 hours), routed into `FeedController.activeStories` and excluded from the main feed (`FeedController.posts`).
+
+29. **Multi-image Carousel via `blobHashes`**: Carousel posts store multiple pinned blobs in `Store` and record their ordered SHA-256 hashes in `payload['blobHashes']`, allowing `PostCard` to render real `Image.memory` slides with `MediaThumb` fallback when a blob is not yet cached.
+
+30. **ReelsScreen merges real `videoPosts` with mock reels**: `ReelsScreen` prepends `FeedController.videoPosts` as `ReelItem`s above the repository mock reels and wires likes for real posts to `FeedController.toggleLike`.

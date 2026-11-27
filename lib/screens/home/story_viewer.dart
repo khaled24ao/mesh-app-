@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:phosphoricons_flutter/phosphoricons_flutter.dart';
+import '../../app/app_scope.dart';
 import '../../core/theme.dart';
 import '../../data/models.dart';
 import '../../l10n/app_localizations.dart';
@@ -109,10 +110,18 @@ class _StoryViewerState extends State<StoryViewer>
             child: Stack(
               fit: StackFit.expand,
               children: [
-                MediaThumb(
-                  seed: story.mediaSeed,
-                  borderRadius: 0,
-                ),
+                if (story.blobHash != null &&
+                    AppScope.feedOf(context)?.getCachedBlob(story.blobHash) !=
+                        null)
+                  Image.memory(
+                    AppScope.feedOf(context)!.getCachedBlob(story.blobHash)!,
+                    fit: BoxFit.cover,
+                  )
+                else
+                  MediaThumb(
+                    seed: story.mediaSeed,
+                    borderRadius: 0,
+                  ),
                 // Top scrim for legibility
                 Positioned(
                   top: 0,

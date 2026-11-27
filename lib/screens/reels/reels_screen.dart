@@ -37,10 +37,27 @@ class _ReelsScreenState extends State<ReelsScreen>
   @override
   Widget build(BuildContext context) {
     super.build(context);
+    final feed = AppScope.feedOf(context);
+    final realVideos = (feed?.videoPosts ?? const []).map(
+      (p) => ReelItem(
+        id: p.id,
+        postId: p.id,
+        blobHash: p.blobHash,
+        handle: '@${p.author.toLowerCase().replaceAll(' ', '_')}',
+        authorName: p.author,
+        caption: p.caption,
+        audioLabel: 'Original audio',
+        likesCount: feed?.likeCountFor(p) ?? p.likes,
+        commentsLabel: '${feed?.commentCountFor(p) ?? p.comments}',
+        nearbyCount: p.nearbyCount,
+        mediaSeed: p.id.hashCode,
+      ),
+    );
+    final allReels = [...realVideos, ..._reels];
     return PageView.builder(
       scrollDirection: Axis.vertical,
-      itemCount: _reels.length,
-      itemBuilder: (context, index) => _ReelPage(reel: _reels[index]),
+      itemCount: allReels.length,
+      itemBuilder: (context, index) => _ReelPage(reel: allReels[index]),
     );
   }
 }
@@ -83,6 +100,11 @@ class _ReelPageState extends State<_ReelPage>
   }
 
   void _toggleLike() {
+    final feed = AppScope.feedOf(context);
+    if (widget.reel.postId != null && feed != null) {
+      feed.toggleLike(widget.reel.postId!);
+      return;
+    }
     setState(() {
       _liked = !_liked;
       _likesCount += _liked ? 1 : -1;

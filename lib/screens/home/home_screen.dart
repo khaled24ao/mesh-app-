@@ -88,24 +88,49 @@ class _HomeScreenState extends State<HomeScreen>
     });
   }
 
+  List<StoryItem> get _allStories {
+    final real = _feed?.activeStories ?? const <StoryItem>[];
+    if (real.isEmpty) return _stories;
+    // Keep own '+' item first, then real active stories, then remaining mock stories.
+    final own = _stories.where((s) => s.isOwn).toList();
+    final others = _stories.where((s) => !s.isOwn).toList();
+    return [...own, ...real, ...others];
+  }
+
   void _openStory(int index) {
+    final stories = _allStories;
+    if (index < stories.length && stories[index].isOwn && _feed != null) {
+      showModalBottomSheet<bool>(
+        context: context,
+        isScrollControlled: true,
+        backgroundColor: AppColors.surface,
+        shape: const RoundedRectangleBorder(
+          borderRadius: BorderRadius.vertical(
+            top: Radius.circular(AppRadii.sheetTop),
+          ),
+        ),
+        builder: (_) => const ComposerSheet(isStory: true),
+      );
+      return;
+    }
     Navigator.of(context).push(
       PageRouteBuilder<void>(
         transitionDuration: kRouteTransitionDuration,
         pageBuilder: (context, _, _) => StoryViewer(
-          stories: _stories,
+          stories: stories,
           initialIndex: index,
           onStorySeen: (seenIdx) {
             if (!mounted) return;
-            final s = _stories[seenIdx];
-            if (!s.seen) {
+            final target = stories[seenIdx];
+            final mockIdx = _stories.indexWhere((m) => m.id == target.id);
+            if (mockIdx != -1 && !_stories[mockIdx].seen) {
               setState(() {
-                _stories[seenIdx] = StoryItem(
-                  id: s.id,
-                  name: s.name,
-                  timeAgo: s.timeAgo,
-                  mediaSeed: s.mediaSeed,
-                  isOwn: s.isOwn,
+                _stories[mockIdx] = StoryItem(
+                  id: target.id,
+                  name: target.name,
+                  timeAgo: target.timeAgo,
+                  mediaSeed: target.mediaSeed,
+                  isOwn: target.isOwn,
                   seen: true,
                 );
               });
@@ -202,7 +227,7 @@ class _HomeScreenState extends State<HomeScreen>
             child: _SyncStrip(text: syncText, onRefreshTap: _handleRefresh),
           ),
           SliverToBoxAdapter(
-            child: _StoriesStrip(stories: _stories, onStoryTap: _openStory),
+            child: _StoriesStrip(stories: _allStories, onStoryTap: _openStory),
           ),
           const SliverToBoxAdapter(child: HairlineDivider()),
           SliverList.builder(

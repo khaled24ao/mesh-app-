@@ -248,7 +248,9 @@ class _PostCardState extends State<PostCard>
   }
 
   Widget _buildMedia(Post post) {
+    final feed = AppScope.feedOf(context);
     if (post.type == PostType.photo) {
+      final bytes = feed?.getCachedBlob(post.blobHash);
       return Padding(
         padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
         child: GestureDetector(
@@ -258,7 +260,15 @@ class _PostCardState extends State<PostCard>
             child: Stack(
               fit: StackFit.expand,
               children: [
-                MediaThumb(seed: post.mediaSeeds.first),
+                if (bytes != null)
+                  ClipRRect(
+                    borderRadius: BorderRadius.circular(AppRadii.card),
+                    child: Image.memory(bytes, fit: BoxFit.cover),
+                  )
+                else
+                  MediaThumb(
+                    seed: post.mediaSeeds.isNotEmpty ? post.mediaSeeds.first : 0,
+                  ),
                 Center(
                   child: AnimatedBuilder(
                     animation: _heartAnim,
@@ -288,7 +298,9 @@ class _PostCardState extends State<PostCard>
     }
 
     if (post.type == PostType.carousel) {
-      final total = post.mediaSeeds.length;
+      final total = post.blobHashes.isNotEmpty
+          ? post.blobHashes.length
+          : post.mediaSeeds.length;
       return Padding(
         padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
         child: Column(
@@ -300,8 +312,22 @@ class _PostCardState extends State<PostCard>
                   PageView.builder(
                     itemCount: total,
                     onPageChanged: (i) => setState(() => _carouselIndex = i),
-                    itemBuilder: (context, i) =>
-                        MediaThumb(seed: post.mediaSeeds[i]),
+                    itemBuilder: (context, i) {
+                      final hash = i < post.blobHashes.length
+                          ? post.blobHashes[i]
+                          : null;
+                      final bytes = feed?.getCachedBlob(hash);
+                      if (bytes != null) {
+                        return ClipRRect(
+                          borderRadius: BorderRadius.circular(AppRadii.card),
+                          child: Image.memory(bytes, fit: BoxFit.cover),
+                        );
+                      }
+                      final seed = i < post.mediaSeeds.length
+                          ? post.mediaSeeds[i]
+                          : i;
+                      return MediaThumb(seed: seed);
+                    },
                   ),
                   PositionedDirectional(
                     top: AppSpacing.md,

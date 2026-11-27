@@ -18,8 +18,10 @@ class FeedController extends ChangeNotifier {
   final Store _store;
   final IdentityController _identity;
   StreamSubscription<Envelope>? _sub;
+  bool _disposed = false;
 
   final List<Post> _storedPosts = [];
+  final List<StoryItem> _storedStories = [];
   final Map<String, Uint8List> _blobCache = {};
   final Set<String> _deletedIds = {};
   final Map<String, Set<String>> _likersByPost = {};
@@ -37,10 +39,12 @@ class FeedController extends ChangeNotifier {
   List<Post> get posts {
     final all = [..._storedPosts, ...HomeRepository.getPosts()];
     return all
-        .where((p) =>
-            !_deletedIds.contains(p.id) &&
-            !_blockedIds.contains(p.authorId) &&
-            !_mutedIds.contains(p.authorId))
+        .where(
+          (p) =>
+              !_deletedIds.contains(p.id) &&
+              !_blockedIds.contains(p.authorId) &&
+              !_mutedIds.contains(p.authorId),
+        )
         .toList();
   }
 
@@ -51,12 +55,28 @@ class FeedController extends ChangeNotifier {
   List<Post> get bookmarkedPosts =>
       posts.where((p) => _bookmarkedIds.contains(p.id)).toList();
 
+  List<Post> get videoPosts =>
+      posts.where((p) => p.type == PostType.video).toList();
+
+  List<StoryItem> get activeStories {
+    final now = DateTime.now().millisecondsSinceEpoch;
+    return _storedStories
+        .where(
+          (s) =>
+              !_deletedIds.contains(s.id) &&
+              !_blockedIds.contains(s.authorId) &&
+              !_mutedIds.contains(s.authorId) &&
+              (s.expiresAt == null || s.expiresAt! > now),
+        )
+        .toList();
+  }
+
   int get pinnedBytes => _pinnedBytes;
   int get cachedBytes => _cachedBytes;
   Set<String> get likedPostIds => {
-        for (final e in _likersByPost.entries)
-          if (e.value.contains(_identity.userId)) e.key,
-      };
+    for (final e in _likersByPost.entries)
+      if (e.value.contains(_identity.userId)) e.key,
+  };
   Set<String> get bookmarkedIds => Set.unmodifiable(_bookmarkedIds);
   Set<String> get blockedIds => Set.unmodifiable(_blockedIds);
   Set<String> get mutedIds => Set.unmodifiable(_mutedIds);
@@ -92,6 +112,7 @@ class FeedController extends ChangeNotifier {
 
   Future<void> load() async {
     _storedPosts.clear();
+    _storedStories.clear();
     _deletedIds.clear();
     _likersByPost.clear();
     _commentsByPost.clear();
@@ -129,20 +150,34 @@ class FeedController extends ChangeNotifier {
   Future<void> _applyEnvelope(Envelope env, {required bool notify}) async {
     switch (env.type) {
       case EnvelopeType.post:
-        final post = _postFromEnvelope(env);
-        if (post != null && !_storedPosts.any((p) => p.id == post.id)) {
-          _storedPosts.insert(0, post);
-          _profiles.putIfAbsent(
-            env.author,
-            () => UserProfile(
-              userId: env.author,
-              displayName: post.author,
-              handle: '@${env.author.substring(0, env.author.length.clamp(0, 8))}',
-              updatedAt: env.createdAt,
-            ),
-          );
-          await _warmBlob(post.blobHash);
-          await _refreshStorageStats();
+        final typeStr = (env.payload['postType'] as String?) ?? 'text';
+        if (typeStr == 'story') {
+          final story = _storyFromEnvelope(env);
+          if (story != null && !_storedStories.any((s) => s.id == story.id)) {
+            _storedStories.insert(0, story);
+            await _warmBlob(story.blobHash);
+            await _refreshStorageStats();
+          }
+        } else {
+          final post = _postFromEnvelope(env);
+          if (post != null && !_storedPosts.any((p) => p.id == post.id)) {
+            _storedPosts.insert(0, post);
+            _profiles.putIfAbsent(
+              env.author,
+              () => UserProfile(
+                userId: env.author,
+                displayName: post.author,
+                handle:
+                    '@${env.author.substring(0, env.author.length.clamp(0, 8))}',
+                updatedAt: env.createdAt,
+              ),
+            );
+            await _warmBlob(post.blobHash);
+            for (final h in post.blobHashes) {
+              await _warmBlob(h);
+            }
+            await _refreshStorageStats();
+          }
         }
       case EnvelopeType.reaction:
         final targetId = env.payload['targetId'] as String?;
@@ -191,18 +226,27 @@ class FeedController extends ChangeNotifier {
         final targetId = env.payload['targetId'] as String?;
         if (targetId != null && targetId.isNotEmpty) {
           _deletedIds.add(targetId);
-          _storedPosts.removeWhere((p) => p.id == targetId && p.authorId == env.author);
+          _storedPosts.removeWhere(
+            (p) => p.id == targetId && p.authorId == env.author,
+          );
         }
       case EnvelopeType.follow:
         final targetId = env.payload['targetId'] as String?;
         final following = env.payload['following'] as bool? ?? true;
         if (targetId != null && targetId.isNotEmpty && targetId != env.author) {
-          final followingSet = _followingByUser.putIfAbsent(env.author, () => <String>{});
-          final followersSet = _followersByUser.putIfAbsent(targetId, () => <String>{});
+          final followingSet = _followingByUser.putIfAbsent(
+            env.author,
+            () => <String>{},
+          );
+          final followersSet = _followersByUser.putIfAbsent(
+            targetId,
+            () => <String>{},
+          );
           if (following) {
             followingSet.add(targetId);
             followersSet.add(env.author);
-            if (targetId == _identity.userId && env.author != _identity.userId) {
+            if (targetId == _identity.userId &&
+                env.author != _identity.userId) {
               _activities.insert(
                 0,
                 ActivityItem(
@@ -221,7 +265,8 @@ class FeedController extends ChangeNotifier {
         }
       case EnvelopeType.profile:
         final dn = (env.payload['displayName'] as String?) ?? env.author;
-        final h = (env.payload['handle'] as String?) ??
+        final h =
+            (env.payload['handle'] as String?) ??
             '@${env.author.substring(0, env.author.length.clamp(0, 8))}';
         final bio = (env.payload['bio'] as String?) ?? '';
         final avatarHash = env.payload['avatarBlobHash'] as String?;
@@ -243,7 +288,7 @@ class FeedController extends ChangeNotifier {
       case EnvelopeType.ack:
         break;
     }
-    if (notify) notifyListeners();
+    if (notify && !_disposed) notifyListeners();
   }
 
   void _maybeAddActivity({
@@ -253,7 +298,9 @@ class FeedController extends ChangeNotifier {
     String previewText = '',
   }) {
     if (env.author == _identity.userId) return;
-    final targetPost = _storedPosts.where((p) => p.id == targetPostId).firstOrNull;
+    final targetPost = _storedPosts
+        .where((p) => p.id == targetPostId)
+        .firstOrNull;
     if (targetPost == null || targetPost.authorId != _identity.userId) return;
     if (_activities.any((a) => a.id == env.id)) return;
     _activities.insert(
@@ -276,18 +323,39 @@ class FeedController extends ChangeNotifier {
   Future<Post> createPost({
     required String caption,
     Uint8List? imageBytes,
+    List<Uint8List>? multiImageBytes,
     bool isVideo = false,
+    bool isStory = false,
   }) async {
     String? blobHash;
-    if (imageBytes != null && imageBytes.isNotEmpty) {
+    final List<String> blobHashes = [];
+
+    if (multiImageBytes != null && multiImageBytes.isNotEmpty) {
+      for (final bytes in multiImageBytes) {
+        if (bytes.isEmpty) continue;
+        final manifest = await _store.putBlob(bytes, pinned: true);
+        blobHashes.add(manifest.hash);
+        _blobCache[manifest.hash] = bytes;
+      }
+      if (blobHashes.isNotEmpty) {
+        blobHash = blobHashes.first;
+      }
+    } else if (imageBytes != null && imageBytes.isNotEmpty) {
       final manifest = await _store.putBlob(imageBytes, pinned: true);
       blobHash = manifest.hash;
       _blobCache[blobHash] = imageBytes;
     }
 
-    final postType = blobHash == null
-        ? 'text'
-        : (isVideo ? 'video' : 'photo');
+    final postType = isStory
+        ? 'story'
+        : (blobHashes.length > 1
+              ? 'carousel'
+              : (blobHash == null ? 'text' : (isVideo ? 'video' : 'photo')));
+
+    final expiresAt = isStory
+        ? DateTime.now().millisecondsSinceEpoch +
+              const Duration(hours: 24).inMilliseconds
+        : null;
 
     final env = await _identity.publish(
       store: _store,
@@ -298,8 +366,21 @@ class FeedController extends ChangeNotifier {
         'postType': postType,
         // ignore: use_null_aware_elements
         if (blobHash != null) 'blobHash': blobHash,
+        if (blobHashes.length > 1) 'blobHashes': blobHashes,
+        // ignore: use_null_aware_elements
+        if (expiresAt != null) 'expiresAt': expiresAt,
       },
     );
+
+    if (isStory) {
+      final story = _storyFromEnvelope(env)!;
+      if (!_storedStories.any((s) => s.id == story.id)) {
+        _storedStories.insert(0, story);
+      }
+      await _refreshStorageStats();
+      notifyListeners();
+      return _postFromEnvelope(env)!;
+    }
 
     final post = _postFromEnvelope(env)!;
     if (!_storedPosts.any((p) => p.id == post.id)) {
@@ -369,10 +450,14 @@ class FeedController extends ChangeNotifier {
   Future<void> toggleFollow(String targetUserId) async {
     if (targetUserId.isEmpty || targetUserId == _identity.userId) return;
     final wasFollowing = isFollowing(targetUserId);
-    final followingSet =
-        _followingByUser.putIfAbsent(_identity.userId, () => <String>{});
-    final followersSet =
-        _followersByUser.putIfAbsent(targetUserId, () => <String>{});
+    final followingSet = _followingByUser.putIfAbsent(
+      _identity.userId,
+      () => <String>{},
+    );
+    final followersSet = _followersByUser.putIfAbsent(
+      targetUserId,
+      () => <String>{},
+    );
     if (wasFollowing) {
       followingSet.remove(targetUserId);
       followersSet.remove(_identity.userId);
@@ -424,9 +509,11 @@ class FeedController extends ChangeNotifier {
     final q = query.trim().toLowerCase();
     if (q.isEmpty) return posts;
     return posts
-        .where((p) =>
-            p.caption.toLowerCase().contains(q) ||
-            p.author.toLowerCase().contains(q))
+        .where(
+          (p) =>
+              p.caption.toLowerCase().contains(q) ||
+              p.author.toLowerCase().contains(q),
+        )
         .toList();
   }
 
@@ -435,10 +522,12 @@ class FeedController extends ChangeNotifier {
     final list = _profiles.values.where((u) => !_blockedIds.contains(u.userId));
     if (q.isEmpty) return list.toList();
     return list
-        .where((u) =>
-            u.displayName.toLowerCase().contains(q) ||
-            u.handle.toLowerCase().contains(q) ||
-            u.bio.toLowerCase().contains(q))
+        .where(
+          (u) =>
+              u.displayName.toLowerCase().contains(q) ||
+              u.handle.toLowerCase().contains(q) ||
+              u.bio.toLowerCase().contains(q),
+        )
         .toList();
   }
 
@@ -449,10 +538,30 @@ class FeedController extends ChangeNotifier {
     return freed;
   }
 
+  StoryItem? _storyFromEnvelope(Envelope env) {
+    final p = env.payload;
+    final blobHash = p['blobHash'] as String?;
+    final expiresAt = p['expiresAt'] as int?;
+    return StoryItem(
+      id: env.id,
+      name: (p['authorName'] as String?) ?? env.author,
+      timeAgo: 'دلوقتي',
+      mediaSeed: env.id.hashCode,
+      isOwn: env.author == _identity.userId,
+      blobHash: blobHash,
+      authorId: env.author,
+      expiresAt: expiresAt,
+    );
+  }
+
   Post? _postFromEnvelope(Envelope env) {
     final p = env.payload;
     final caption = (p['caption'] as String?) ?? '';
     final blobHash = p['blobHash'] as String?;
+    final rawHashes = p['blobHashes'];
+    final blobHashes = rawHashes is List
+        ? rawHashes.map((e) => e.toString()).toList()
+        : const <String>[];
     final typeStr = (p['postType'] as String?) ?? 'text';
     final postType = switch (typeStr) {
       'photo' => PostType.photo,
@@ -460,23 +569,28 @@ class FeedController extends ChangeNotifier {
       'carousel' => PostType.carousel,
       _ => PostType.text,
     };
+    final mediaCount = blobHashes.isNotEmpty
+        ? blobHashes.length
+        : (blobHash != null ? 1 : 0);
     return Post(
       id: env.id,
       author: (p['authorName'] as String?) ?? env.author,
       authorId: env.author,
       subline: 'دلوقتي',
       type: postType,
-      mediaSeeds: blobHash != null ? const [0] : const [],
+      mediaSeeds: List.generate(mediaCount, (i) => i),
       caption: caption,
       likes: 0,
       comments: 0,
       nearbyCount: 1,
       blobHash: blobHash,
+      blobHashes: blobHashes,
     );
   }
 
   @override
   void dispose() {
+    _disposed = true;
     _sub?.cancel();
     super.dispose();
   }

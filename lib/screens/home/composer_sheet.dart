@@ -16,11 +16,13 @@ class ComposerSheet extends StatefulWidget {
     this.initialMediaBytes,
     this.initialIsVideo = false,
     this.initialCaption = '',
+    this.isStory = false,
   });
 
   final Uint8List? initialMediaBytes;
   final bool initialIsVideo;
   final String initialCaption;
+  final bool isStory;
 
   @override
   State<ComposerSheet> createState() => _ComposerSheetState();
@@ -31,6 +33,7 @@ class _ComposerSheetState extends State<ComposerSheet> {
   final _picker = ImagePicker();
   bool _posting = false;
   Uint8List? _mediaBytes;
+  final List<Uint8List> _multiImages = [];
   bool _isVideo = false;
 
   @override
@@ -53,13 +56,17 @@ class _ComposerSheetState extends State<ComposerSheet> {
     try {
       final XFile? file = video
           ? await _picker.pickVideo(source: ImageSource.gallery)
-          : await _picker.pickImage(source: ImageSource.gallery, imageQuality: 85);
+          : await _picker.pickImage(
+              source: ImageSource.gallery,
+              imageQuality: 85,
+            );
       if (file == null) return;
       final bytes = kIsWeb
           ? await file.readAsBytes()
           : await File(file.path).readAsBytes();
       if (!mounted) return;
       setState(() {
+        _multiImages.clear();
         _mediaBytes = bytes;
         _isVideo = video;
       });
@@ -68,9 +75,38 @@ class _ComposerSheetState extends State<ComposerSheet> {
     }
   }
 
+  Future<void> _pickMultiImages() async {
+    try {
+      final files = await _picker.pickMultiImage(imageQuality: 85);
+      if (files.isEmpty) return;
+      final loaded = <Uint8List>[];
+      for (final f in files) {
+        final b = kIsWeb
+            ? await f.readAsBytes()
+            : await File(f.path).readAsBytes();
+        if (b.isNotEmpty) loaded.add(b);
+      }
+      if (!mounted || loaded.isEmpty) return;
+      setState(() {
+        _isVideo = false;
+        if (loaded.length == 1) {
+          _multiImages.clear();
+          _mediaBytes = loaded.first;
+        } else {
+          _mediaBytes = null;
+          _multiImages
+            ..clear()
+            ..addAll(loaded);
+        }
+      });
+    } catch (_) {
+      // Ignore picker cancel or missing plugin in tests.
+    }
+  }
+
   Future<void> _post() async {
     final text = _controller.text.trim();
-    if (text.isEmpty && _mediaBytes == null) return;
+    if (text.isEmpty && _mediaBytes == null && _multiImages.isEmpty) return;
 
     final feed = AppScope.feedOf(context);
     if (feed == null) return;
@@ -80,7 +116,9 @@ class _ComposerSheetState extends State<ComposerSheet> {
       await feed.createPost(
         caption: text,
         imageBytes: _mediaBytes,
+        multiImageBytes: _multiImages.isNotEmpty ? List.of(_multiImages) : null,
         isVideo: _isVideo,
+        isStory: widget.isStory,
       );
       if (mounted) Navigator.pop(context, true);
     } catch (_) {
@@ -92,7 +130,10 @@ class _ComposerSheetState extends State<ComposerSheet> {
   Widget build(BuildContext context) {
     final s = S.of(context);
     final canPost =
-        (_controller.text.trim().isNotEmpty || _mediaBytes != null) && !_posting;
+        (_controller.text.trim().isNotEmpty ||
+            _mediaBytes != null ||
+            _multiImages.isNotEmpty) &&
+        !_posting;
 
     return SafeArea(
       child: Padding(
@@ -164,18 +205,24 @@ class _ComposerSheetState extends State<ComposerSheet> {
                 hintStyle: AppText.body.copyWith(color: AppColors.muted),
                 border: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(AppRadii.card),
-                  borderSide:
-                      const BorderSide(color: AppColors.hairline, width: 1),
+                  borderSide: const BorderSide(
+                    color: AppColors.hairline,
+                    width: 1,
+                  ),
                 ),
                 enabledBorder: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(AppRadii.card),
-                  borderSide:
-                      const BorderSide(color: AppColors.hairline, width: 1),
+                  borderSide: const BorderSide(
+                    color: AppColors.hairline,
+                    width: 1,
+                  ),
                 ),
                 focusedBorder: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(AppRadii.card),
-                  borderSide:
-                      const BorderSide(color: AppColors.accent, width: 1),
+                  borderSide: const BorderSide(
+                    color: AppColors.accent,
+                    width: 1,
+                  ),
                 ),
                 filled: true,
                 fillColor: AppColors.raised,
@@ -225,6 +272,27 @@ class _ComposerSheetState extends State<ComposerSheet> {
                 ),
               ),
             ],
+            if (_multiImages.isNotEmpty) ...[
+              const SizedBox(height: AppSpacing.sm),
+              SizedBox(
+                height: 76,
+                child: ListView.separated(
+                  scrollDirection: Axis.horizontal,
+                  itemCount: _multiImages.length,
+                  separatorBuilder: (_, _) =>
+                      const SizedBox(width: AppSpacing.sm),
+                  itemBuilder: (_, i) => ClipRRect(
+                    borderRadius: BorderRadius.circular(8),
+                    child: Image.memory(
+                      _multiImages[i],
+                      width: 76,
+                      height: 76,
+                      fit: BoxFit.cover,
+                    ),
+                  ),
+                ),
+              ),
+            ],
             const SizedBox(height: AppSpacing.md),
             // Attachment buttons row
             Row(
@@ -234,7 +302,15 @@ class _ComposerSheetState extends State<ComposerSheet> {
                   label: s.composerPhoto,
                   onTap: () => _pickMedia(video: false),
                 ),
-                const SizedBox(width: AppSpacing.md),
+                if (!widget.isStory) ...[
+                  const SizedBox(width: AppSpacing.sm),
+                  _AttachButton(
+                    icon: PhosphorIconsRegular.images,
+                    label: '${s.composerPhoto}+',
+                    onTap: _pickMultiImages,
+                  ),
+                ],
+                const SizedBox(width: AppSpacing.sm),
                 _AttachButton(
                   icon: PhosphorIconsRegular.videoCamera,
                   label: s.composerVideo,

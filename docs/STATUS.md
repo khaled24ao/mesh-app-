@@ -1,8 +1,8 @@
 # Mesh — Milestone Status
 
 ## Current State
-- **Completed**: **M0 (Languages + Settings)**, **M1 (Core Domain, Identity & Storage)**, **M2 (Network Mode — Hybrid Offline-First)**, **M3 (Sync Protocol + Transports + Nearby)**, **M4 (Fast Binary Transfer + DTN Routing)**, **M5 (UI Wiring + Composer)**, **M6 (Voice Calls & Voice Rooms)**, **M7 (Android Native Layer)**, **M8 (Integration & Hardening)**, and **M9 (Full Social Engine)**.
-- `flutter analyze` = 0 issues, 112 tests passing (12 M0 + 42 M1 + 7 M2 + 5 M3 + 15 M4 + 4 M5 + 6 M6 + 7 M7 + 11 M8 + 3 M9, including smoke tests).
+- **Completed**: **M0 (Languages + Settings)**, **M1 (Core Domain, Identity & Storage)**, **M2 (Network Mode — Hybrid Offline-First)**, **M3 (Sync Protocol + Transports + Nearby)**, **M4 (Fast Binary Transfer + DTN Routing)**, **M5 (UI Wiring + Composer)**, **M6 (Voice Calls & Voice Rooms)**, **M7 (Android Native Layer)**, **M8 (Integration & Hardening)**, **M9 (Full Social Engine)**, and **M10 (Real Media, Carousel, 24h Stories & Reels)**.
+- `flutter analyze` = 0 issues, 115 tests passing (12 M0 + 42 M1 + 7 M2 + 5 M3 + 15 M4 + 4 M5 + 6 M6 + 7 M7 + 11 M8 + 3 M9 + 3 M10, including smoke tests).
 
 ## Milestones
 - [x] **M0: Languages + Settings** — Done
@@ -75,6 +75,10 @@
   - **New Screens & Sheets**: Added `CommentsSheet`, `EditProfileScreen`, `UserProfileScreen`, `ActivityScreen`, and `SearchExploreScreen`; wired them into `HomeScreen`, `PostCard`, and `MeScreen`.
   - **L10n**: Added comments, profile editing, follow/followers, saved, activity, search, mute/block/delete strings in `app_en.arb` & `app_ar.arb`.
   - Added `test/m9_social_engine_test.dart` (3 tests: Store replay, peer social graph + activity + mute/block, and UI widget interactions).
+- [x] **M10: Real Media, Carousel, 24h Stories & Reels** — Done
+  - **Models & FeedController**: Added `blobHash`/`authorId`/`expiresAt` to `StoryItem`, `blobHashes` to `Post`, and `postId`/`blobHash` to `ReelItem`. Added `activeStories` (24h TTL + block/mute filter), `videoPosts`, multi-image carousel blob storage, and `isStory` creation in `FeedController`.
+  - **Composer & Feed**: Added multi-image picker (`pickMultiImage`) and story mode (`isStory: true`) to `ComposerSheet`; updated `PostCard` to render real `Image.memory` for single photos and carousel slides, `StoryViewer` to render real story images from blob cache, `HomeScreen` to merge active stories and open story composer from own story, and `ReelsScreen` to prepend real `videoPosts` with `FeedController.toggleLike` wiring.
+  - Added `test/m10_media_stories_reels_test.dart` (3 tests).
 
 ## Deviations & Notes
 - `phosphoricons_flutter` is used instead of `phosphor_flutter` due to Flutter 3.50 making `IconData` a `final class` (`@RecordUse`).
