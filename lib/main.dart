@@ -16,8 +16,11 @@ import 'data/store.dart';
 import 'data/store_factory.dart';
 import 'l10n/app_localizations.dart';
 import 'net/connectivity_monitor.dart';
+import 'net/mesh_foreground_service.dart';
+import 'net/native_voice_engine.dart';
 import 'net/network_mode_controller.dart';
-import 'net/simulated_peer_transport.dart';
+import 'net/transport_factory.dart';
+import 'net/wifi_direct_transport.dart';
 import 'shell/app_shell.dart';
 
 Future<void> main() async {
@@ -57,27 +60,39 @@ Future<void> main() async {
     connectivity: connectivity,
   );
 
-  // --- M3: Nearby & Sync ---
-  final transport = SimulatedPeerTransport();
+  // --- M3/M7: Nearby & Sync (Android LAN/mDNS + Wi-Fi Direct + Foreground) ---
+  final transport = createPlatformTransport(
+    peerId: identity.keys?.userId ?? '',
+    displayName: identity.displayName,
+  );
+  final wifiDirect = WifiDirectBridge();
+  final foregroundService = MeshForegroundService();
   final nearby = NearbyController(
     store: store,
     identity: identity,
     transport: transport,
+    wifiDirect: wifiDirect,
+    foregroundService: foregroundService,
   );
 
-  // --- M6: Voice Calls & Rooms ---
-  final voice = VoiceController(identity: identity);
-
-  runApp(MeshApp(
-    settings: settings,
-    store: store,
+  // --- M6/M7: Voice Calls & Rooms (Native AudioRecord/AudioTrack on Android) ---
+  final voice = VoiceController(
     identity: identity,
-    feed: feed,
-    chats: chats,
-    networkMode: networkMode,
-    nearby: nearby,
-    voice: voice,
-  ));
+    audioEngine: createPlatformVoiceAudioEngine(),
+  );
+
+  runApp(
+    MeshApp(
+      settings: settings,
+      store: store,
+      identity: identity,
+      feed: feed,
+      chats: chats,
+      networkMode: networkMode,
+      nearby: nearby,
+      voice: voice,
+    ),
+  );
 }
 
 class MeshApp extends StatefulWidget {

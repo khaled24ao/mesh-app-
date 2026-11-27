@@ -4,9 +4,15 @@ import 'transport.dart';
 
 /// Web stub: browsers cannot open raw TCP sockets or mDNS listeners.
 class _WebLanTransport implements Transport {
-  _WebLanTransport({this.port = 45454});
+  _WebLanTransport({
+    this.port = 45454,
+    this.peerId = '',
+    this.displayName = 'Mesh',
+  });
 
   final int port;
+  final String peerId;
+  final String displayName;
   final StreamController<List<PeerEndpoint>> _peers =
       StreamController<List<PeerEndpoint>>.broadcast();
   final StreamController<Channel> _incoming =
@@ -35,5 +41,13 @@ class _WebLanTransport implements Transport {
   }
 }
 
-Transport createLanTransport({int port = 45454}) =>
-    _WebLanTransport(port: port);
+Transport createLanTransport({
+  int port = 45454,
+  String peerId = '',
+  String displayName = 'Mesh',
+}) =>
+    _WebLanTransport(
+      port: port,
+      peerId: peerId,
+      displayName: displayName,
+    );

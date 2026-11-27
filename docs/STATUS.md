@@ -1,8 +1,8 @@
 # Mesh — Milestone Status
 
 ## Current State
-- **Completed**: **M0 (Languages + Settings)**, **M1 (Core Domain, Identity & Storage)**, **M2 (Network Mode — Hybrid Offline-First)**, **M3 (Sync Protocol + Transports + Nearby)**, **M4 (Fast Binary Transfer + DTN Routing)**, **M5 (UI Wiring + Composer)**, and **M6 (Voice Calls & Voice Rooms)**.
-- `flutter analyze` = 0 issues, 91 tests passing (12 M0 + 42 M1 + 7 M2 + 5 M3 + 15 M4 + 4 M5 + 6 M6, including smoke tests).
+- **Completed**: **M0 (Languages + Settings)**, **M1 (Core Domain, Identity & Storage)**, **M2 (Network Mode — Hybrid Offline-First)**, **M3 (Sync Protocol + Transports + Nearby)**, **M4 (Fast Binary Transfer + DTN Routing)**, **M5 (UI Wiring + Composer)**, **M6 (Voice Calls & Voice Rooms)**, and **M7 (Android Native Layer)**.
+- `flutter analyze` = 0 issues, 98 tests passing (12 M0 + 42 M1 + 7 M2 + 5 M3 + 15 M4 + 4 M5 + 6 M6 + 7 M7, including smoke tests).
 
 ## Milestones
 - [x] **M0: Languages + Settings** — Done
@@ -50,6 +50,17 @@
   - **UI**: Added `lib/screens/chats/voice_room_sheet.dart` (bottom sheet with participant grid, mute/speaker toggle, leave button); wired Voice Room pill in `ChatsScreen`.
   - **L10n**: Added `voiceRoomSubtitle`, `voiceRoomEmpty`, `voiceMute`, `voiceUnmute`, `voiceSpeaker`, `voiceLeave` in `app_en.arb` & `app_ar.arb`.
   - Added `test/m6_voice_test.dart` (6 tests: signal/audio frame encoding, 1-on-1 call flow, voice room, widget test).
+- [x] **M7: Android Native Layer** — Done
+  - **Android Manifest & Permissions**: Added Wi-Fi, Multicast, Wi-Fi Direct (`NEARBY_WIFI_DEVICES` / `ACCESS_FINE_LOCATION`), Foreground Service (`FOREGROUND_SERVICE_CONNECTED_DEVICE`), `POST_NOTIFICATIONS`, and `RECORD_AUDIO` permissions plus `MeshForegroundService` declaration in `AndroidManifest.xml`.
+  - **Kotlin Native Layer** (`android/app/src/main/kotlin/com/example/mesh_app/`):
+    - `MeshNsdHelper.kt`: Native mDNS/NSD (`_mesh._tcp.`) advertisement and discovery with `MulticastLock`.
+    - `WifiDirectHelper.kt`: `WifiP2pManager` P2P discovery/group formation + 5 GHz `LocalOnlyHotspot` reservation for high-speed transfers.
+    - `MeshForegroundService.kt`: Connected-device foreground service with persistent notification for background mesh sync.
+    - `NativeVoiceAudioEngine.kt`: `AudioRecord` / `AudioTrack` 16 kHz mono capture/playback with IMA-ADPCM frame compression.
+    - `MainActivity.kt`: Registers all 4 platform channels (`nsd`, `wifi_direct`, `foreground_service`, `voice_audio`).
+  - **Dart Platform Bridges & Factories** (`lib/net/`): `android_nsd_discovery.dart`, `wifi_direct_transport.dart`, `mesh_foreground_service.dart`, `native_voice_engine.dart`, `voice_engine_factory*.dart`, `transport_factory*.dart`, and `lan_transport_io.dart` (upgraded with `NsdDiscovery`, `tcpNoDelay`, single-subscription incoming stream, serialized writes).
+  - **Controller Wiring**: `NearbyController` handles incoming `Channel` connections automatically via `SyncSession`, plus `startFastHotspot()`, `stopFastHotspot()`, and `setBackgroundSyncEnabled()`; `main.dart` wires platform transport and voice engine.
+  - Added `test/m7_android_native_test.dart` (7 tests: platform channel mocks + real TCP loopback `SyncSession` test).
 
 ## Deviations & Notes
 - `phosphoricons_flutter` is used instead of `phosphor_flutter` due to Flutter 3.50 making `IconData` a `final class` (`@RecordUse`).

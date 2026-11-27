@@ -4,43 +4,77 @@ import 'package:flutter/foundation.dart';
 
 import '../data/store.dart';
 import '../domain/sync_protocol.dart';
+import '../net/mesh_foreground_service.dart';
 import '../net/transport.dart';
+import '../net/wifi_direct_transport.dart';
 import 'identity_controller.dart';
 
-/// Manages nearby peer discovery and bidirectional envelope sync.
+/// Manages nearby peer discovery, Wi-Fi Direct / 5GHz hotspot, foreground sync,
+/// and bidirectional envelope sync.
 class NearbyController extends ChangeNotifier {
   NearbyController({
     required this._store,
     required this._identity,
     required this._transport,
+    this.wifiDirect,
+    this.foregroundService,
   }) {
     _peersSub = _transport.peers.listen((list) {
       _peers = list;
       notifyListeners();
     });
+    _incomingSub = _transport.incomingConnections.listen(_handleIncomingChannel);
   }
 
   final Store _store;
   final IdentityController _identity;
   final Transport _transport;
+  final WifiDirectBridge? wifiDirect;
+  final MeshForegroundService? foregroundService;
   StreamSubscription<List<PeerEndpoint>>? _peersSub;
+  StreamSubscription<Channel>? _incomingSub;
 
   List<PeerEndpoint> _peers = const [];
   final Set<String> _syncingPeerIds = {};
   DateTime? _lastSyncAt;
   SyncResult? _lastSyncResult;
   bool _discovering = false;
+  bool _backgroundSyncActive = false;
 
   List<PeerEndpoint> get peers => _peers;
   bool get isDiscovering => _discovering;
+  bool get isBackgroundSyncActive => _backgroundSyncActive;
+  LocalHotspotInfo? get activeHotspot => wifiDirect?.activeHotspot;
   DateTime? get lastSyncAt => _lastSyncAt;
   SyncResult? get lastSyncResult => _lastSyncResult;
   bool isSyncingPeer(String peerId) => _syncingPeerIds.contains(peerId);
+
+  Future<void> _handleIncomingChannel(Channel channel) async {
+    try {
+      if (_identity.keys == null) {
+        await _identity.init(store: _store);
+      }
+      final result = await SyncSession(
+        store: _store,
+        keys: _identity.keys!,
+        incoming: channel.incoming,
+        send: channel.send,
+      ).run();
+      _lastSyncAt = DateTime.now();
+      _lastSyncResult = result;
+      notifyListeners();
+    } catch (_) {
+      // Ignore failed incoming peer syncs.
+    } finally {
+      await channel.close();
+    }
+  }
 
   Future<void> startDiscovery() async {
     if (_discovering) return;
     _discovering = true;
     await _transport.start();
+    await wifiDirect?.startDiscovery();
     notifyListeners();
   }
 
@@ -48,6 +82,37 @@ class NearbyController extends ChangeNotifier {
     if (!_discovering) return;
     _discovering = false;
     await _transport.stop();
+    await wifiDirect?.stopDiscovery();
+    notifyListeners();
+  }
+
+  Future<bool> setBackgroundSyncEnabled(bool enabled) async {
+    if (foregroundService == null) {
+      _backgroundSyncActive = enabled;
+      notifyListeners();
+      return enabled;
+    }
+    if (enabled) {
+      final ok = await foregroundService!.start();
+      _backgroundSyncActive = ok;
+      notifyListeners();
+      return ok;
+    } else {
+      await foregroundService!.stop();
+      _backgroundSyncActive = false;
+      notifyListeners();
+      return false;
+    }
+  }
+
+  Future<LocalHotspotInfo?> startFastHotspot() async {
+    final info = await wifiDirect?.startLocalHotspot();
+    notifyListeners();
+    return info;
+  }
+
+  Future<void> stopFastHotspot() async {
+    await wifiDirect?.stopLocalHotspot();
     notifyListeners();
   }
 
@@ -79,6 +144,7 @@ class NearbyController extends ChangeNotifier {
   @override
   void dispose() {
     _peersSub?.cancel();
+    _incomingSub?.cancel();
     super.dispose();
   }
 }

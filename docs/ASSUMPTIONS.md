@@ -43,3 +43,11 @@ Recorded per spec instructions. These are decisions made when the spec was ambig
 17. **VoiceAudioFrame uses 0x02 tag**: Voice audio frames start with `0x02` after the 4-byte length prefix, distinct from `0x01` (BinaryChunkFrame) and `0x7B` (JSON SyncFrame). This allows multiplexing voice and data on the same channel.
 
 18. **Voice Room signaling is broadcast**: Room signaling frames (roomJoin, roomLeave, muteState) are broadcast to all room members via the shared Channel. There is no dedicated room server — every participant receives and processes all signals, consistent with the decentralized mesh architecture.
+
+## M7
+
+19. **Native Kotlin mDNS/NSD instead of external `nsd` pub package**: Implemented `MeshNsdHelper.kt` directly via Android `NsdManager` + `WifiManager.MulticastLock` over `MethodChannel`/`EventChannel` to avoid external plugin build issues and keep full control over TXT attributes (`peerId`, `name`).
+
+20. **IMA-ADPCM in `NativeVoiceAudioEngine.kt`**: Uses 16 kHz mono PCM compressed via 4-bit IMA-ADPCM (~64 kbps, 164 bytes/20 ms frame) in pure Kotlin, avoiding external C/NDK Opus binaries while keeping low latency and self-contained frame headers.
+
+21. **Platform factories (`transport_factory.dart`, `voice_engine_factory.dart`)**: Use `Platform.isAndroid` on `dart:io` (so unit tests on Windows/Linux/macOS and Chrome web preview continue using `SimulatedPeerTransport` and `SimulatedVoiceAudioEngine`, while Android APK builds automatically use `LanTransport` + `NativeVoiceAudioEngine`).
