@@ -257,11 +257,12 @@ class WifiDirectHelper(private val context: Context) :
             override fun onReceive(ctx: Context?, intent: Intent?) {
                 when (intent?.action) {
                     WifiP2pManager.WIFI_P2P_PEERS_CHANGED_ACTION -> {
-                        p2pManager?.requestPeers(p2pChannel) { peers: WifiP2pDeviceList ->
+                        val ch = p2pChannel ?: return
+                        p2pManager?.requestPeers(ch) { peers: WifiP2pDeviceList ->
                             val list = peers.deviceList.map { device: WifiP2pDevice ->
                                 mapOf(
                                     "peerId" to device.deviceAddress,
-                                    "displayName" to (device.deviceName ?: device.deviceAddress),
+                                    "displayName" to (device.deviceName?.ifEmpty { device.deviceAddress } ?: device.deviceAddress),
                                     "address" to device.deviceAddress,
                                     "status" to device.status
                                 )
@@ -270,8 +271,9 @@ class WifiDirectHelper(private val context: Context) :
                         }
                     }
                     WifiP2pManager.WIFI_P2P_CONNECTION_CHANGED_ACTION -> {
-                        p2pManager?.requestConnectionInfo(p2pChannel) { info: WifiP2pInfo ->
-                            if (info.groupFormed) {
+                        val ch = p2pChannel ?: return
+                        p2pManager?.requestConnectionInfo(ch) { info: WifiP2pInfo? ->
+                            if (info?.groupFormed == true) {
                                 emitEvent(
                                     "connected",
                                     mapOf(
