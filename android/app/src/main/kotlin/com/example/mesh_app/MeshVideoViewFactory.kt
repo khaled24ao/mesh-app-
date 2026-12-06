@@ -50,13 +50,6 @@ private class MeshVideoPlatformView(
                     videoView.start()
                 }
             }
-            container.setOnClickListener {
-                if (videoView.isPlaying) {
-                    videoView.pause()
-                } else {
-                    videoView.start()
-                }
-            }
         }
     }
 

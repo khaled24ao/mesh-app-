@@ -173,7 +173,7 @@ class _NearbyScreenState extends State<NearbyScreen>
                 const SizedBox(height: 2),
                 Text(
                   applyDigits(
-                    s.nearbySubtitle(7, hostsCount),
+                    s.nearbySubtitle(_devices.length, hostsCount),
                     digitMode: settings.digitMode,
                     languageCode: lang,
                   ),

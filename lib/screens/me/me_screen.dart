@@ -178,11 +178,21 @@ class _MeScreenState extends State<MeScreen>
               ),
               child: Row(
                 children: [
-                  Avatar(
-                    name: displayName,
-                    size: 64,
-                    showOnlineDot: true,
-                  ),
+                  if (_feed?.getCachedBlob(identity?.avatarBlobHash) != null)
+                    ClipOval(
+                      child: Image.memory(
+                        _feed!.getCachedBlob(identity!.avatarBlobHash)!,
+                        width: 64,
+                        height: 64,
+                        fit: BoxFit.cover,
+                      ),
+                    )
+                  else
+                    Avatar(
+                      name: displayName,
+                      size: 64,
+                      showOnlineDot: true,
+                    ),
                   const SizedBox(width: AppSpacing.md),
                   Expanded(
                     child: Column(
