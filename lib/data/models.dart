@@ -88,6 +88,7 @@ class UserProfile {
     required this.handle,
     this.bio = '',
     this.avatarBlobHash,
+    this.encPublicKey,
     this.updatedAt = 0,
   });
 
@@ -96,6 +97,7 @@ class UserProfile {
   final String handle;
   final String bio;
   final String? avatarBlobHash;
+  final List<int>? encPublicKey;
   final int updatedAt;
 }
 

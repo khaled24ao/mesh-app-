@@ -129,6 +129,8 @@ class IdentityController extends ChangeNotifier {
           'handle': _handle,
           'bio': _bio,
           if (_avatarBlobHash != null) 'avatarBlobHash': _avatarBlobHash,
+          if (_keys != null)
+            'encPublicKey': base64UrlEncode(_keys!.encPublicKey),
         },
       );
     }

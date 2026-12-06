@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:convert';
 
 import 'package:flutter/foundation.dart';
 
@@ -307,6 +308,13 @@ class FeedController extends ChangeNotifier {
             '@${env.author.substring(0, env.author.length.clamp(0, 8))}';
         final bio = (env.payload['bio'] as String?) ?? '';
         final avatarHash = env.payload['avatarBlobHash'] as String?;
+        final encKeyStr = env.payload['encPublicKey'] as String?;
+        List<int>? encKey;
+        if (encKeyStr != null && encKeyStr.isNotEmpty) {
+          try {
+            encKey = base64Url.decode(encKeyStr);
+          } catch (_) {}
+        }
         final existing = _profiles[env.author];
         if (existing == null || env.createdAt >= existing.updatedAt) {
           _profiles[env.author] = UserProfile(
@@ -315,6 +323,7 @@ class FeedController extends ChangeNotifier {
             handle: h,
             bio: bio,
             avatarBlobHash: avatarHash,
+            encPublicKey: encKey ?? existing?.encPublicKey,
             updatedAt: env.createdAt,
           );
           if (avatarHash != null) {

@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
 
@@ -98,10 +99,13 @@ class _IoLanTransport implements Transport {
   final AndroidNsdDiscovery _nsd;
 
   ServerSocket? _server;
+  RawDatagramSocket? _udpSocket;
   StreamSubscription<List<PeerEndpoint>>? _nsdSub;
   Timer? _hotspotProbeTimer;
+  Timer? _udpBeaconTimer;
   List<PeerEndpoint> _nsdPeers = const [];
   List<PeerEndpoint> _probePeers = const [];
+  final Map<String, PeerEndpoint> _udpPeers = {};
   final StreamController<List<PeerEndpoint>> _peers =
       StreamController<List<PeerEndpoint>>.broadcast();
   final StreamController<Channel> _incoming =
@@ -122,10 +126,66 @@ class _IoLanTransport implements Transport {
     for (final p in _probePeers) {
       byAddr[p.address] = p;
     }
+    for (final p in _udpPeers.values) {
+      byAddr[p.address] = p;
+    }
     for (final p in _nsdPeers) {
       byAddr[p.address] = p;
     }
     _peers.add(byAddr.values.toList());
+  }
+
+  Future<void> _startUdpBeacon() async {
+    try {
+      _udpSocket = await RawDatagramSocket.bind(
+        InternetAddress.anyIPv4,
+        port + 1,
+        reuseAddress: true,
+      );
+      _udpSocket!.broadcastEnabled = true;
+      _udpSocket!.listen((event) {
+        if (event != RawSocketEvent.read) return;
+        final dg = _udpSocket?.receive();
+        if (dg == null) return;
+        try {
+          final msg = jsonDecode(utf8.decode(dg.data)) as Map<String, dynamic>;
+          final remoteId = msg['id'] as String? ?? '';
+          final remoteName = msg['name'] as String? ?? 'Mesh';
+          final remotePort = (msg['port'] as num?)?.toInt() ?? port;
+          if (remoteId.isEmpty || remoteId == peerId) return;
+          final addr = '${dg.address.address}:$remotePort';
+          _udpPeers[remoteId] = PeerEndpoint(
+            peerId: remoteId,
+            displayName: remoteName,
+            address: addr,
+            signalLevel: 3,
+          );
+          _emitMergedPeers();
+        } catch (_) {}
+      });
+
+      final beaconBytes = utf8.encode(
+        jsonEncode({
+          'id': peerId,
+          'name': displayName,
+          'port': _server?.port ?? port,
+        }),
+      );
+      void sendBeacon() {
+        final sock = _udpSocket;
+        if (sock == null) return;
+        try {
+          sock.send(beaconBytes, InternetAddress('255.255.255.255'), port + 1);
+        } catch (_) {}
+      }
+
+      sendBeacon();
+      _udpBeaconTimer?.cancel();
+      _udpBeaconTimer = Timer.periodic(
+        const Duration(seconds: 3),
+        (_) => sendBeacon(),
+      );
+    } catch (_) {}
   }
 
   Future<void> _probeHotspotGateways() async {
@@ -185,6 +245,7 @@ class _IoLanTransport implements Transport {
       displayName: displayName,
       port: _server!.port,
     );
+    unawaited(_startUdpBeacon());
     unawaited(_probeHotspotGateways());
     _hotspotProbeTimer?.cancel();
     _hotspotProbeTimer = Timer.periodic(
@@ -195,6 +256,10 @@ class _IoLanTransport implements Transport {
 
   @override
   Future<void> stop() async {
+    _udpBeaconTimer?.cancel();
+    _udpBeaconTimer = null;
+    _udpSocket?.close();
+    _udpSocket = null;
     _hotspotProbeTimer?.cancel();
     _hotspotProbeTimer = null;
     await _nsd.stop();

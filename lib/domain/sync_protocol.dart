@@ -136,6 +136,7 @@ class SyncResult {
     required this.rejectedEnvelopes,
     this.sentChunks = 0,
     this.receivedChunks = 0,
+    this.peerEncPublicKey,
   });
 
   final String peerUserId;
@@ -144,6 +145,7 @@ class SyncResult {
   final int rejectedEnvelopes;
   final int sentChunks;
   final int receivedChunks;
+  final List<int>? peerEncPublicKey;
 }
 
 /// Transport-agnostic bidirectional sync session between two peers.
@@ -170,9 +172,10 @@ class SyncSession {
   final List<String> extraWantChunks;
 
   Future<SyncResult> run({
-    Duration timeout = const Duration(seconds: 10),
+    Duration timeout = const Duration(seconds: 30),
   }) async {
     var peerUserId = '';
+    List<int>? peerEncKey;
     var sentCount = 0;
     var receivedCount = 0;
     var rejectedCount = 0;
@@ -219,6 +222,12 @@ class SyncSession {
           switch (frame.type) {
             case SyncFrameType.hello:
               peerUserId = (frame.body['userId'] as String?) ?? '';
+              final ek = frame.body['encKey'] as String?;
+              if (ek != null && ek.isNotEmpty) {
+                try {
+                  peerEncKey = base64Url.decode(ek);
+                } catch (_) {}
+              }
               await send(
                 SyncFrame(
                   type: SyncFrameType.summary,
@@ -467,6 +476,7 @@ class SyncSession {
         body: {
           'v': protocolVersion,
           'userId': keys.userId,
+          'encKey': base64UrlEncode(keys.encPublicKey),
         },
       ).encode(),
     );
@@ -484,6 +494,7 @@ class SyncSession {
       rejectedEnvelopes: rejectedCount,
       sentChunks: sentChunkCount,
       receivedChunks: receivedChunkCount,
+      peerEncPublicKey: peerEncKey,
     );
   }
 }

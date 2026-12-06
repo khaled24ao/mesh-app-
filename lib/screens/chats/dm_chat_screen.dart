@@ -91,6 +91,10 @@ class _DmChatScreenState extends State<DmChatScreen> {
 
   List<int>? _resolveEncKey() {
     if (widget.peerEncPublicKey != null) return widget.peerEncPublicKey;
+    final fromProfile = AppScope.feedOf(context)?.profileFor(widget.peerId)?.encPublicKey;
+    if (fromProfile != null) return fromProfile;
+    final fromNearby = AppScope.nearbyOf(context)?.encKeyForPeer(widget.peerId);
+    if (fromNearby != null) return fromNearby;
     return AppScope.identityOf(context)?.keys?.encPublicKey;
   }
 

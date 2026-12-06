@@ -48,6 +48,8 @@ class NearbyController extends ChangeNotifier {
   List<PeerEndpoint> _peers = const [];
   final Set<String> _syncingPeerIds = {};
   final Set<String> _autoSyncedPeerIds = {};
+  final Map<String, List<int>> _peerEncKeys = {};
+  Timer? _periodicSyncTimer;
   DateTime? _lastSyncAt;
   SyncResult? _lastSyncResult;
   bool _discovering = false;
@@ -62,9 +64,20 @@ class NearbyController extends ChangeNotifier {
   DateTime? get lastSyncAt => _lastSyncAt;
   SyncResult? get lastSyncResult => _lastSyncResult;
   bool isSyncingPeer(String peerId) => _syncingPeerIds.contains(peerId);
+  List<int>? encKeyForPeer(String peerId) => _peerEncKeys[peerId];
 
   void setAutoSync(bool value) {
     _autoSync = value;
+    _periodicSyncTimer?.cancel();
+    if (value) {
+      _periodicSyncTimer = Timer.periodic(const Duration(seconds: 15), (_) {
+        for (final p in _peers) {
+          if (!_syncingPeerIds.contains(p.peerId)) {
+            unawaited(syncWithPeer(p).then((_) {}, onError: (_) {}));
+          }
+        }
+      });
+    }
     notifyListeners();
   }
 
@@ -107,6 +120,9 @@ class NearbyController extends ChangeNotifier {
       ).run();
       _lastSyncAt = DateTime.now();
       _lastSyncResult = result;
+      if (result.peerUserId.isNotEmpty && result.peerEncPublicKey != null) {
+        _peerEncKeys[result.peerUserId] = result.peerEncPublicKey!;
+      }
       if (result.receivedEnvelopes > 0 || result.receivedChunks > 0) {
         await onDataReceived?.call();
       }
@@ -181,21 +197,28 @@ class NearbyController extends ChangeNotifier {
       ).run();
       await channel.close();
 
-      // If large media blobs were announced, fetch missing chunks in parallel.
+      // If any blob chunks are still missing after primary session, fetch in parallel.
       if (result.receivedEnvelopes > 0) {
         final recent = await _store.getEnvelopes(limit: 20);
         final wantedChunks = <String>{};
-        for (final env in recent) {
-          final h = env.payload['blobHash'] as String?;
-          if (h != null) {
-            final manifest = await _store.getBlobManifest(h);
-            if (manifest != null) wantedChunks.addAll(manifest.chunkHashes);
+        Future<void> collectMissingFor(String? h) async {
+          if (h == null || h.isEmpty) return;
+          final manifest = await _store.getBlobManifest(h);
+          if (manifest == null) return;
+          for (final ch in manifest.chunkHashes) {
+            if (!await _store.hasChunk(ch)) {
+              wantedChunks.add(ch);
+            }
           }
+        }
+
+        for (final env in recent) {
+          await collectMissingFor(env.payload['blobHash'] as String?);
+          await collectMissingFor(env.payload['avatarBlobHash'] as String?);
           final hashes = env.payload['blobHashes'];
           if (hashes is List) {
             for (final item in hashes) {
-              final manifest = await _store.getBlobManifest(item.toString());
-              if (manifest != null) wantedChunks.addAll(manifest.chunkHashes);
+              await collectMissingFor(item.toString());
             }
           }
         }
@@ -213,6 +236,9 @@ class NearbyController extends ChangeNotifier {
 
       _lastSyncAt = DateTime.now();
       _lastSyncResult = result;
+      if (result.peerUserId.isNotEmpty && result.peerEncPublicKey != null) {
+        _peerEncKeys[result.peerUserId] = result.peerEncPublicKey!;
+      }
       if (result.receivedEnvelopes > 0 || result.receivedChunks > 0) {
         await onDataReceived?.call();
       }
@@ -225,6 +251,7 @@ class NearbyController extends ChangeNotifier {
 
   @override
   void dispose() {
+    _periodicSyncTimer?.cancel();
     _peersSub?.cancel();
     _incomingSub?.cancel();
     super.dispose();

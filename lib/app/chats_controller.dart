@@ -283,6 +283,7 @@ class ChatsController extends ChangeNotifier {
         'box': base64Encode(sealedForPeer),
         'senderBox': base64Encode(sealedForSelf),
         'expiresAt': expiresAt,
+        'blobHash': ?blobHash,
         if (areaHint != null && areaHint.isNotEmpty) 'areaHint': areaHint,
       },
     );
