@@ -12,6 +12,7 @@ import '../../widgets/avatar.dart';
 import '../../widgets/common_widgets.dart';
 import '../../widgets/media_thumb.dart';
 import '../../widgets/mesh_video_player.dart';
+import '../../widgets/share_post_sheet.dart';
 import '../me/user_profile_screen.dart';
 import 'comments_sheet.dart';
 
@@ -193,7 +194,11 @@ class _PostCardState extends State<PostCard>
               isDownloaded: _isDownloaded,
               onToggleLike: () => _toggleLike(),
               onComment: _openComments,
-              onShare: () => showComingSoonSheet(context),
+              onShare: () => showSharePostSheet(
+                context,
+                author: post.author,
+                caption: post.caption,
+              ),
               onToggleBookmark: () => feed?.toggleBookmark(post.id),
               onDownload: _triggerDownload,
             ),

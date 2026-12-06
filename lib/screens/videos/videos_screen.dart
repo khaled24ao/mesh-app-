@@ -12,6 +12,9 @@ import '../../l10n/app_localizations.dart';
 import '../../widgets/avatar.dart';
 import '../../widgets/common_widgets.dart';
 import '../../widgets/media_thumb.dart';
+import '../../widgets/mesh_video_player.dart';
+import '../home/composer_sheet.dart';
+import '../home/search_screen.dart';
 
 class VideosScreen extends StatefulWidget {
   const VideosScreen({super.key});
@@ -142,12 +145,30 @@ class _VideosScreenState extends State<VideosScreen> {
                     ),
                     const SizedBox(width: AppSpacing.xs),
                     CircleOutlineButton(
-                      onTap: () => showComingSoonSheet(context),
+                      onTap: () {
+                        if (AppScope.feedOf(context) == null) return;
+                        showModalBottomSheet<bool>(
+                          context: context,
+                          isScrollControlled: true,
+                          backgroundColor: AppColors.surface,
+                          shape: const RoundedRectangleBorder(
+                            borderRadius: BorderRadius.vertical(
+                              top: Radius.circular(AppRadii.sheetTop),
+                            ),
+                          ),
+                          builder: (_) =>
+                              const ComposerSheet(initialIsVideo: true),
+                        );
+                      },
                     ),
                     const SizedBox(width: AppSpacing.md),
                     Expanded(child: ScreenTitle(s.videosTitle)),
                     IconButton(
-                      onPressed: () => showComingSoonSheet(context),
+                      onPressed: () => Navigator.of(context).push(
+                        MaterialPageRoute<void>(
+                          builder: (_) => const SearchExploreScreen(),
+                        ),
+                      ),
                       icon: const Icon(
                         PhosphorIconsRegular.magnifyingGlass,
                         size: 24,
@@ -185,7 +206,7 @@ class _VideosScreenState extends State<VideosScreen> {
                 child: Padding(
                   padding: const EdgeInsets.all(AppSpacing.lg),
                   child: GestureDetector(
-                  onTap: () => showComingSoonSheet(context),
+                  onTap: () => _openVideoPlayer(context, featured),
                   child: Container(
                     decoration: BoxDecoration(
                       color: AppColors.surface,
@@ -285,11 +306,32 @@ class _VideosScreenState extends State<VideosScreen> {
                 return _CompactVideoRow(
                   item: item,
                   onDownloadTap: () => _startDownload(rawIndex),
-                  onTap: () => showComingSoonSheet(context),
+                  onTap: () => _openVideoPlayer(context, item),
                 );
               },
             ),
           ],
+        ),
+      ),
+    );
+  }
+
+  void _openVideoPlayer(BuildContext context, VideoItem item) {
+    final feed = AppScope.feedOf(context);
+    final post = feed?.videoPosts.where((p) => p.id == item.id).firstOrNull;
+    final bytes = feed?.getCachedBlob(post?.blobHash);
+    if (bytes == null) return;
+    showDialog<void>(
+      context: context,
+      builder: (_) => Dialog(
+        backgroundColor: AppColors.ink,
+        child: AspectRatio(
+          aspectRatio: 9 / 16,
+          child: MeshVideoPlayer(
+            videoBytes: bytes,
+            fallbackSeed: item.mediaSeed,
+            autoPlay: true,
+          ),
         ),
       ),
     );

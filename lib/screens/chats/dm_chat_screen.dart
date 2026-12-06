@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:io';
+import 'dart:typed_data';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
@@ -130,10 +131,22 @@ class _DmChatScreenState extends State<DmChatScreen> {
     }
   }
 
+  final _audioChunks = BytesBuilder();
+  StreamSubscription<Uint8List>? _audioSub;
+
   Future<void> _toggleVoiceRecord() async {
+    final voice = AppScope.voiceOf(context);
+    final voiceLabel = S.of(context).voiceNoteSent;
     if (_recording) {
       _recordTimer?.cancel();
+      await _audioSub?.cancel();
+      _audioSub = null;
+      await voice?.audioEngine.stopCapture();
       final secs = _recordSeconds < 1 ? 1 : _recordSeconds;
+      final recorded = _audioChunks.takeBytes();
+      final payloadBytes = recorded.isNotEmpty
+          ? recorded
+          : Uint8List(secs * 160);
       setState(() {
         _recording = false;
         _recordSeconds = 0;
@@ -145,13 +158,18 @@ class _DmChatScreenState extends State<DmChatScreen> {
       await chats.sendDm(
         peerId: widget.peerId,
         peerEncPublicKey: key,
-        text: S.of(context).voiceNoteSent,
+        text: voiceLabel,
         kind: 'voice',
-        mediaBytes: Uint8List(secs * 160),
+        mediaBytes: payloadBytes,
         voiceDuration: durationLabel,
       );
       _scrollToBottom();
     } else {
+      _audioChunks.clear();
+      if (voice != null) {
+        _audioSub = voice.audioEngine.capturedFrames.listen(_audioChunks.add);
+        await voice.audioEngine.startCapture();
+      }
       setState(() {
         _recording = true;
         _recordSeconds = 0;
@@ -261,6 +279,10 @@ class _DmChatScreenState extends State<DmChatScreen> {
                     dm: dm,
                     delivered: delivered,
                     imageBytes: dm.kind == 'image' ? blob : null,
+                    onPlayVoice: dm.kind == 'voice' && blob != null
+                        ? () => AppScope.voiceOf(context)
+                            ?.playVoiceNoteBytes(blob)
+                        : null,
                     onSwipeReply: () => setState(() => _replyTarget = dm),
                   );
                 },
@@ -392,12 +414,14 @@ class _DmBubble extends StatelessWidget {
     required this.delivered,
     required this.onSwipeReply,
     this.imageBytes,
+    this.onPlayVoice,
   });
 
   final DecryptedDm dm;
   final bool delivered;
   final VoidCallback onSwipeReply;
   final Uint8List? imageBytes;
+  final VoidCallback? onPlayVoice;
 
   @override
   Widget build(BuildContext context) {
@@ -462,16 +486,19 @@ class _DmBubble extends StatelessWidget {
                 ),
                 const SizedBox(height: 4),
               ] else if (dm.kind == 'voice')
-                Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Icon(PhosphorIconsFill.playCircle, size: 22, color: fg),
-                    const SizedBox(width: 6),
-                    Text(
-                      dm.voiceDuration ?? '0:03',
-                      style: AppText.secondary.copyWith(color: fg),
-                    ),
-                  ],
+                GestureDetector(
+                  onTap: onPlayVoice,
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(PhosphorIconsFill.playCircle, size: 22, color: fg),
+                      const SizedBox(width: 6),
+                      Text(
+                        dm.voiceDuration ?? '0:03',
+                        style: AppText.secondary.copyWith(color: fg),
+                      ),
+                    ],
+                  ),
                 )
               else
                 Text(

@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/foundation.dart';
 
 import '../data/store.dart';
+import '../domain/envelope.dart';
 import '../domain/sync_protocol.dart';
 import '../net/mesh_foreground_service.dart';
 import '../net/transport.dart';
@@ -22,6 +23,13 @@ class NearbyController extends ChangeNotifier {
     _peersSub = _transport.peers.listen((list) {
       _peers = list;
       notifyListeners();
+      if (_autoSync) {
+        for (final p in list) {
+          if (_autoSyncedPeerIds.add(p.peerId)) {
+            unawaited(syncWithPeer(p).then((_) {}, onError: (_) {}));
+          }
+        }
+      }
     });
     _incomingSub = _transport.incomingConnections.listen(_handleIncomingChannel);
   }
@@ -36,18 +44,52 @@ class NearbyController extends ChangeNotifier {
 
   List<PeerEndpoint> _peers = const [];
   final Set<String> _syncingPeerIds = {};
+  final Set<String> _autoSyncedPeerIds = {};
   DateTime? _lastSyncAt;
   SyncResult? _lastSyncResult;
   bool _discovering = false;
   bool _backgroundSyncActive = false;
+  bool _autoSync = false;
 
   List<PeerEndpoint> get peers => _peers;
   bool get isDiscovering => _discovering;
   bool get isBackgroundSyncActive => _backgroundSyncActive;
+  bool get autoSync => _autoSync;
   LocalHotspotInfo? get activeHotspot => wifiDirect?.activeHotspot;
   DateTime? get lastSyncAt => _lastSyncAt;
   SyncResult? get lastSyncResult => _lastSyncResult;
   bool isSyncingPeer(String peerId) => _syncingPeerIds.contains(peerId);
+
+  void setAutoSync(bool value) {
+    _autoSync = value;
+    notifyListeners();
+  }
+
+  /// Sends an urgent neighborhood broadcast / SOS message to all nearby peers.
+  Future<void> sendMeshBroadcast(String message) async {
+    final trimmed = message.trim();
+    if (trimmed.isEmpty) return;
+    if (_identity.keys == null) {
+      await _identity.init(store: _store);
+    }
+    await _identity.publish(
+      store: _store,
+      type: EnvelopeType.post,
+      payload: {
+        'postType': 'group_msg',
+        'groupId': 'neighborhood',
+        'authorName': _identity.displayName,
+        'text': '🚨 $trimmed',
+        'kind': 'text',
+        'isAlert': true,
+      },
+    );
+    for (final p in _peers) {
+      try {
+        await syncWithPeer(p);
+      } catch (_) {}
+    }
+  }
 
   Future<void> _handleIncomingChannel(Channel channel) async {
     try {

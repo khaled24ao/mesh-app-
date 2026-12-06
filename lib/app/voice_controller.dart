@@ -76,8 +76,20 @@ class VoiceController extends ChangeNotifier {
   bool get isSpeakerOn => _isSpeakerOn;
   int get sentAudioFrames => _sentAudioFrames;
   int get receivedAudioFrames => _receivedAudioFrames;
+  VoiceAudioEngine get audioEngine => _audioEngine;
   List<VoiceRoomParticipant> get participants =>
       List.unmodifiable(_participants);
+
+  /// Plays a stored IMA-ADPCM voice note blob frame-by-frame (164 bytes / 20ms).
+  Future<void> playVoiceNoteBytes(Uint8List bytes) async {
+    if (bytes.isEmpty) return;
+    const frameSize = 164;
+    for (var offset = 0; offset < bytes.length; offset += frameSize) {
+      final end = (offset + frameSize).clamp(0, bytes.length);
+      await _audioEngine.playFrame(bytes.sublist(offset, end));
+      await Future<void>.delayed(const Duration(milliseconds: 20));
+    }
+  }
 
   /// Binds a [Channel] for sending/receiving voice signaling & audio frames.
   void attachChannel(Channel channel) {

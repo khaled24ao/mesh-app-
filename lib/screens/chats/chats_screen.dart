@@ -354,7 +354,14 @@ class _ChatsScreenState extends State<ChatsScreen>
                 return Padding(
                   padding: const EdgeInsetsDirectional.only(end: AppSpacing.md),
                   child: GestureDetector(
-                    onTap: () => showComingSoonSheet(context),
+                    onTap: () {
+                      final peer = nearbyPeers
+                          .where((p) => p.displayName == item.name)
+                          .firstOrNull;
+                      if (peer != null) {
+                        _openDmChat(peer.peerId, peer.displayName);
+                      }
+                    },
                     child: SizedBox(
                       width: 60,
                       child: Column(

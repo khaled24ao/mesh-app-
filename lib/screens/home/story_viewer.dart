@@ -238,11 +238,26 @@ class _StoryViewerState extends State<StoryViewer>
                           vertical: 11,
                         ),
                       ),
-                      onSubmitted: (_) {
+                      onSubmitted: (val) async {
+                        final text = val.trim();
                         _replyController.clear();
                         scheduleMicrotask(() {
                           if (mounted) FocusScope.of(context).unfocus();
                         });
+                        if (text.isEmpty) return;
+                        final chats = AppScope.chatsOf(context);
+                        final identity = AppScope.identityOf(context);
+                        if (chats != null &&
+                            identity?.keys != null &&
+                            story.authorId.isNotEmpty) {
+                          await chats.sendDm(
+                            peerId: story.authorId,
+                            peerEncPublicKey: identity!.keys!.encPublicKey,
+                            text: text,
+                            replyToSender: story.name,
+                            replyToText: 'Story',
+                          );
+                        }
                       },
                     ),
                   ),

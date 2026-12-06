@@ -48,7 +48,9 @@ class _AppShellState extends State<AppShell> {
     if (!kIsWeb && Platform.isAndroid) {
       await _permissions.requestMeshPermissions();
       if (mounted) {
-        unawaited(AppScope.nearbyOf(context)?.startDiscovery());
+        final nearby = AppScope.nearbyOf(context);
+        nearby?.setAutoSync(true);
+        unawaited(nearby?.startDiscovery());
       }
       _shareBridge.startListening();
       _shareSub = _shareBridge.onShared.listen(_openSharedComposer);

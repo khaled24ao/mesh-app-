@@ -198,7 +198,8 @@ class _HomeScreenState extends State<HomeScreen>
     final lang = Localizations.localeOf(context).languageCode;
     final topPad = MediaQuery.paddingOf(context).top;
 
-    final nearbyCount = AppScope.nearbyOf(context)?.peers.length ?? _syncNearbyCount;
+    final nearbyCount =
+        AppScope.nearbyOf(context)?.peers.length ?? _syncNearbyCount;
     final syncText = _syncedJustNow
         ? applyDigits(
             s.syncNow(nearbyCount),
@@ -264,28 +265,28 @@ class _HomeScreenState extends State<HomeScreen>
             )
           else
             SliverList.builder(
-            itemCount: _posts.length,
-            itemBuilder: (context, index) {
-              final post = _posts[index];
-              return Padding(
-                key: ValueKey(post.id),
-                padding: const EdgeInsets.fromLTRB(
-                  AppSpacing.md,
-                  AppSpacing.sm,
-                  AppSpacing.md,
-                  AppSpacing.xs,
-                ),
-                child: Container(
-                  decoration: BoxDecoration(
-                    color: AppColors.surface,
-                    borderRadius: BorderRadius.circular(AppRadii.card),
-                    border: Border.all(color: AppColors.hairline, width: 1),
+              itemCount: _posts.length,
+              itemBuilder: (context, index) {
+                final post = _posts[index];
+                return Padding(
+                  key: ValueKey(post.id),
+                  padding: const EdgeInsets.fromLTRB(
+                    AppSpacing.md,
+                    AppSpacing.sm,
+                    AppSpacing.md,
+                    AppSpacing.xs,
                   ),
-                  child: PostCard(post: post),
-                ),
-              );
-            },
-          ),
+                  child: Container(
+                    decoration: BoxDecoration(
+                      color: AppColors.surface,
+                      borderRadius: BorderRadius.circular(AppRadii.card),
+                      border: Border.all(color: AppColors.hairline, width: 1),
+                    ),
+                    child: PostCard(post: post),
+                  ),
+                );
+              },
+            ),
           const SliverToBoxAdapter(child: SizedBox(height: AppSpacing.lg)),
         ],
       ),

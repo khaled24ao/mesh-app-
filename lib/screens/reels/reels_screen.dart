@@ -14,6 +14,8 @@ import '../../widgets/avatar.dart';
 import '../../widgets/common_widgets.dart';
 import '../../widgets/media_thumb.dart';
 import '../../widgets/mesh_video_player.dart';
+import '../../widgets/share_post_sheet.dart';
+import '../home/comments_sheet.dart';
 import '../home/composer_sheet.dart';
 import '../home/search_screen.dart';
 
@@ -294,17 +296,31 @@ class _ReelPageState extends State<_ReelPage>
                   digitMode: settings.digitMode,
                   languageCode: lang,
                 ),
-                onTap: () => showComingSoonSheet(
-                  context,
-                  title: s.commentsSheetTitle,
-                  message: s.commentsSheetSub,
-                ),
+                onTap: () {
+                  if (reel.postId != null && AppScope.feedOf(context) != null) {
+                    showModalBottomSheet<void>(
+                      context: context,
+                      isScrollControlled: true,
+                      backgroundColor: AppColors.surface,
+                      shape: const RoundedRectangleBorder(
+                        borderRadius: BorderRadius.vertical(
+                          top: Radius.circular(AppRadii.sheetTop),
+                        ),
+                      ),
+                      builder: (_) => CommentsSheet(postId: reel.postId!),
+                    );
+                  }
+                },
               ),
               const SizedBox(height: 16),
               _ReelActionIcon(
                 icon: PhosphorIconsRegular.shareFat,
                 color: AppColors.paper,
-                onTap: () => showComingSoonSheet(context),
+                onTap: () => showSharePostSheet(
+                  context,
+                  author: reel.authorName,
+                  caption: reel.caption,
+                ),
               ),
               const SizedBox(height: 16),
               GestureDetector(

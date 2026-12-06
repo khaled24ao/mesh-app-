@@ -13,6 +13,7 @@ import '../../l10n/app_localizations.dart';
 import '../../net/transport.dart';
 import '../../widgets/avatar.dart';
 import '../../widgets/common_widgets.dart';
+import '../../widgets/mesh_identity_qr_sheet.dart';
 
 class NearbyScreen extends StatefulWidget {
   const NearbyScreen({super.key});
@@ -80,6 +81,36 @@ class _NearbyScreenState extends State<NearbyScreen>
       );
     }
     return liveDevices;
+  }
+
+  Future<void> _openBroadcastDialog(BuildContext context) async {
+    final ctrl = TextEditingController();
+    final s = S.of(context);
+    await showDialog<void>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        backgroundColor: AppColors.surface,
+        title: const Text('SOS / Broadcast', style: AppText.itemTitle),
+        content: TextField(
+          controller: ctrl,
+          style: AppText.body,
+          decoration: InputDecoration(hintText: s.typeMessage),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx),
+            child: Text(s.settingsCancel),
+          ),
+          ElevatedButton(
+            onPressed: () async {
+              await _nearby?.sendMeshBroadcast(ctrl.text);
+              if (ctx.mounted) Navigator.pop(ctx);
+            },
+            child: Text(s.composerPost),
+          ),
+        ],
+      ),
+    );
   }
 
   Future<void> _syncPeer(String peerId) async {
@@ -182,6 +213,20 @@ class _NearbyScreenState extends State<NearbyScreen>
                           !nearby.isBackgroundSyncActive,
                         );
                       },
+                    ),
+                    _QuickActionChip(
+                      key: const Key('mesh_qr_pill'),
+                      icon: PhosphorIconsRegular.qrCode,
+                      label: 'Mesh ID',
+                      active: false,
+                      onTap: () => showMeshConnectSheet(context),
+                    ),
+                    _QuickActionChip(
+                      key: const Key('mesh_sos_pill'),
+                      icon: PhosphorIconsRegular.megaphone,
+                      label: 'SOS',
+                      active: false,
+                      onTap: () => _openBroadcastDialog(context),
                     ),
                   ],
                 ),

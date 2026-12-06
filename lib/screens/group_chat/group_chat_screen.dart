@@ -239,7 +239,31 @@ class _GroupChatScreenState extends State<GroupChatScreen> {
             _GroupHeader(
               onBack: () => Navigator.of(context).pop(),
               onVoiceRoom: _openVoiceRoom,
-              onMore: () => showComingSoonSheet(context),
+              onMore: () {
+                final s = S.of(context);
+                final peers = AppScope.nearbyOf(context)?.peers.length ?? 0;
+                showModalBottomSheet<void>(
+                  context: context,
+                  backgroundColor: AppColors.surface,
+                  builder: (_) => SafeArea(
+                    child: Padding(
+                      padding: const EdgeInsets.all(AppSpacing.lg),
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(s.groupChatTitle, style: AppText.itemTitle),
+                          const SizedBox(height: 6),
+                          Text(
+                            s.groupChatSub(peers + 1, peers),
+                            style: AppText.secondary,
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                );
+              },
             ),
             const HairlineDivider(),
             Expanded(
