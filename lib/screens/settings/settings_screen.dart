@@ -382,7 +382,9 @@ class SettingsScreen extends StatelessWidget {
   }
 
   void _showNetworkModeSheet(
-      BuildContext context, SettingsController settings) {
+    BuildContext context,
+    SettingsController settings,
+  ) {
     final s = S.of(context);
     final options = [
       (NetworkMode.offlineOnly, s.networkModeOfflineOnly),
@@ -606,10 +608,7 @@ class SettingsScreen extends StatelessWidget {
     );
   }
 
-  void _showStorageSheet(
-    BuildContext context,
-    SettingsController settings,
-  ) {
+  void _showStorageSheet(BuildContext context, SettingsController settings) {
     final s = S.of(context);
     final feed = AppScope.feedOf(context);
     const limits = [100, 250, 500, 1000];
@@ -661,10 +660,7 @@ class SettingsScreen extends StatelessWidget {
     );
   }
 
-  void _showRelayAboutSheet(
-    BuildContext context,
-    SettingsController settings,
-  ) {
+  void _showRelayAboutSheet(BuildContext context, SettingsController settings) {
     final s = S.of(context);
     final identity = AppScope.identityOf(context);
     final relayCtrl = TextEditingController(text: settings.relayUrl);
@@ -730,13 +726,18 @@ class SettingsScreen extends StatelessWidget {
           actions: [
             TextButton(
               onPressed: () => Navigator.pop(ctx),
-              child: Text(
-                s.settingsCancel,
-                style: AppText.secondaryPaper,
-              ),
+              child: Text(s.settingsCancel, style: AppText.secondaryPaper),
             ),
             TextButton(
               onPressed: () async {
+                final store = AppScope.storeOf(context);
+                final identity = AppScope.identityOf(context);
+                final feed = AppScope.feedOf(context);
+                final chats = AppScope.chatsOf(context);
+                await store?.clearAll();
+                await identity?.resetIdentity();
+                await feed?.load();
+                await chats?.load();
                 await settings.clearAllData();
                 if (ctx.mounted) Navigator.pop(ctx);
               },

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'app/app_lock_gate.dart';
@@ -22,6 +23,7 @@ import 'net/native_voice_engine.dart';
 import 'net/network_mode_controller.dart';
 import 'net/transport_factory.dart';
 import 'net/wifi_direct_transport.dart';
+import 'screens/onboarding/onboarding_screen.dart';
 import 'shell/app_shell.dart';
 
 Future<void> main() async {
@@ -45,7 +47,9 @@ Future<void> main() async {
   final store = createPlatformStore();
   await store.init();
 
-  final identity = IdentityController();
+  final identity = IdentityController(
+    secureStorage: const FlutterSecureStorage(),
+  );
   await identity.init(store: store);
 
   final feed = FeedController(store: store, identity: identity);
@@ -182,7 +186,11 @@ class _MeshAppState extends State<MeshApp> {
                 child: child ?? const SizedBox.shrink(),
               );
             },
-            home: const AppLockGate(child: AppShell()),
+            home: AppLockGate(
+              child: _settings.onboardingDone
+                  ? const AppShell()
+                  : const OnboardingScreen(),
+            ),
           );
         },
       ),

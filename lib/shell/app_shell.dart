@@ -46,7 +46,10 @@ class _AppShellState extends State<AppShell> {
 
   Future<void> _initNativeHooks() async {
     if (!kIsWeb && Platform.isAndroid) {
-      unawaited(_permissions.requestMeshPermissions());
+      await _permissions.requestMeshPermissions();
+      if (mounted) {
+        unawaited(AppScope.nearbyOf(context)?.startDiscovery());
+      }
       _shareBridge.startListening();
       _shareSub = _shareBridge.onShared.listen(_openSharedComposer);
       final initial = await _shareBridge.consumeInitialShare();

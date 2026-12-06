@@ -2,7 +2,6 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart';
 
-import '../data/mock_data.dart';
 import '../data/models.dart';
 import '../data/store.dart';
 import '../domain/envelope.dart';
@@ -37,8 +36,7 @@ class FeedController extends ChangeNotifier {
   int _cachedBytes = 0;
 
   List<Post> get posts {
-    final all = [..._storedPosts, ...HomeRepository.getPosts()];
-    return all
+    return _storedPosts
         .where(
           (p) =>
               !_deletedIds.contains(p.id) &&

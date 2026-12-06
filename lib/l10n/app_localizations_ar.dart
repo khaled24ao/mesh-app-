@@ -593,4 +593,14 @@ class SAr extends S {
 
   @override
   String get relayUrlHint => 'https://relay.example.com';
+
+  @override
+  String get onboardingTitle => 'أهلاً بك في Mesh';
+
+  @override
+  String get onboardingSubtitle =>
+      'جهّز حسابك المحلي عشان تتواصل مع الناس القريبة منك.';
+
+  @override
+  String get onboardingStart => 'ابدأ الآن';
 }

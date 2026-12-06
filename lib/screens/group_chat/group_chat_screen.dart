@@ -73,20 +73,24 @@ class _GroupChatScreenState extends State<GroupChatScreen> {
   }
 
   List<ChatMessage> get _messages {
-    final stored = (_chats?.groupMessages ?? const <DecryptedDm>[]).map(
-      (gm) => ChatMessage(
-        id: gm.id,
-        kind: gm.kind == 'voice' ? ChatMessageKind.voice : ChatMessageKind.text,
-        sender: gm.isMine ? 'أنا' : gm.senderName,
-        text: gm.text,
-        time: 'دلوقتي',
-        isMine: gm.isMine,
-        replyToSender: gm.replyToSender,
-        replyToText: gm.replyToText,
-        voiceDuration: gm.voiceDuration,
-      ),
-    );
-    return [..._mockMessages, ...stored];
+    if (_chats == null) return _mockMessages;
+    return _chats!.groupMessages
+        .map(
+          (gm) => ChatMessage(
+            id: gm.id,
+            kind: gm.kind == 'voice'
+                ? ChatMessageKind.voice
+                : ChatMessageKind.text,
+            sender: gm.isMine ? 'أنا' : gm.senderName,
+            text: gm.text,
+            time: 'دلوقتي',
+            isMine: gm.isMine,
+            replyToSender: gm.replyToSender,
+            replyToText: gm.replyToText,
+            voiceDuration: gm.voiceDuration,
+          ),
+        )
+        .toList();
   }
 
   Future<void> _sendMessage() async {

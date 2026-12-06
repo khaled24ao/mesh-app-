@@ -11,6 +11,7 @@ import '../../l10n/app_localizations.dart';
 import '../../widgets/avatar.dart';
 import '../../widgets/common_widgets.dart';
 import '../../widgets/media_thumb.dart';
+import '../../widgets/mesh_video_player.dart';
 import '../me/user_profile_screen.dart';
 import 'comments_sheet.dart';
 
@@ -377,6 +378,21 @@ class _PostCardState extends State<PostCard>
     }
 
     // PostType.video
+    final videoBytes = feed?.getCachedBlob(post.blobHash);
+    if (videoBytes != null) {
+      return Padding(
+        padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
+        child: AspectRatio(
+          aspectRatio: 4 / 5,
+          child: MeshVideoPlayer(
+            videoBytes: videoBytes,
+            fallbackSeed: post.mediaSeeds.isNotEmpty ? post.mediaSeeds.first : 0,
+            duration: post.duration,
+          ),
+        ),
+      );
+    }
+
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
       child: GestureDetector(
@@ -384,7 +400,7 @@ class _PostCardState extends State<PostCard>
         child: AspectRatio(
           aspectRatio: 4 / 5,
           child: MediaThumb(
-            seed: post.mediaSeeds.first,
+            seed: post.mediaSeeds.isNotEmpty ? post.mediaSeeds.first : 0,
             duration: post.duration,
             child: Stack(
               children: [

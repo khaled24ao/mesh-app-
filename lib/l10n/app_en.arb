@@ -310,5 +310,8 @@
   "cacheLimitTitle": "Cache limit",
   "clearCacheAction": "Clear downloaded cache",
   "relayUrlTitle": "Optional relay URL",
-  "relayUrlHint": "https://relay.example.com"
+  "relayUrlHint": "https://relay.example.com",
+  "onboardingTitle": "Welcome to Mesh",
+  "onboardingSubtitle": "Set up your local identity to connect with people nearby.",
+  "onboardingStart": "Get started"
 }

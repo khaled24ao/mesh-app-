@@ -78,7 +78,7 @@ void main() {
         (tester) async {
       SharedPreferences.setMockInitialValues({});
       final prefs = await SharedPreferences.getInstance();
-      final settings = SettingsController(prefs);
+      final settings = SettingsController(prefs)..setOnboardingDone(true);
 
       await tester.pumpWidget(MeshApp(settings: settings));
       await tester.pumpAndSettle();
@@ -107,7 +107,7 @@ void main() {
         (tester) async {
       SharedPreferences.setMockInitialValues({});
       final prefs = await SharedPreferences.getInstance();
-      final settings = SettingsController(prefs);
+      final settings = SettingsController(prefs)..setOnboardingDone(true);
       settings.setTextScale(3); // 1.3x
 
       for (final lang in ['ar', 'en']) {

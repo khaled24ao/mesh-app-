@@ -89,12 +89,16 @@ class _HomeScreenState extends State<HomeScreen>
   }
 
   List<StoryItem> get _allStories {
-    final real = _feed?.activeStories ?? const <StoryItem>[];
-    if (real.isEmpty) return _stories;
-    // Keep own '+' item first, then real active stories, then remaining mock stories.
-    final own = _stories.where((s) => s.isOwn).toList();
-    final others = _stories.where((s) => !s.isOwn).toList();
-    return [...own, ...real, ...others];
+    if (_feed == null) return _stories;
+    final myName = AppScope.identityOf(context)?.displayName ?? '';
+    final own = StoryItem(
+      id: 'own_story',
+      name: myName.isNotEmpty ? myName : 'Mesh',
+      timeAgo: '',
+      mediaSeed: 0,
+      isOwn: true,
+    );
+    return [own, ..._feed!.activeStories];
   }
 
   void _openStory(int index) {
@@ -194,14 +198,15 @@ class _HomeScreenState extends State<HomeScreen>
     final lang = Localizations.localeOf(context).languageCode;
     final topPad = MediaQuery.paddingOf(context).top;
 
+    final nearbyCount = AppScope.nearbyOf(context)?.peers.length ?? _syncNearbyCount;
     final syncText = _syncedJustNow
         ? applyDigits(
-            s.syncNow(_syncNearbyCount),
+            s.syncNow(nearbyCount),
             digitMode: settings.digitMode,
             languageCode: lang,
           )
         : applyDigits(
-            s.syncDefault(_syncNearbyCount, s.relativeMinutes(3)),
+            s.syncDefault(nearbyCount, s.relativeMinutes(3)),
             digitMode: settings.digitMode,
             languageCode: lang,
           );
@@ -230,7 +235,35 @@ class _HomeScreenState extends State<HomeScreen>
             child: _StoriesStrip(stories: _allStories, onStoryTap: _openStory),
           ),
           const SliverToBoxAdapter(child: HairlineDivider()),
-          SliverList.builder(
+          if (_posts.isEmpty)
+            SliverToBoxAdapter(
+              child: Padding(
+                padding: const EdgeInsets.all(AppSpacing.xl),
+                child: Column(
+                  children: [
+                    const Icon(
+                      PhosphorIconsRegular.images,
+                      size: 44,
+                      color: AppColors.muted,
+                    ),
+                    const SizedBox(height: AppSpacing.md),
+                    Text(
+                      s.composerHint,
+                      style: AppText.secondary,
+                      textAlign: TextAlign.center,
+                    ),
+                    const SizedBox(height: AppSpacing.md),
+                    ElevatedButton.icon(
+                      onPressed: _openComposer,
+                      icon: const Icon(PhosphorIconsBold.plus, size: 18),
+                      label: Text('${s.composerPost} +'),
+                    ),
+                  ],
+                ),
+              ),
+            )
+          else
+            SliverList.builder(
             itemCount: _posts.length,
             itemBuilder: (context, index) {
               final post = _posts[index];

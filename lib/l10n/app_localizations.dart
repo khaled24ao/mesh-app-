@@ -1182,6 +1182,24 @@ abstract class S {
   /// In en, this message translates to:
   /// **'https://relay.example.com'**
   String get relayUrlHint;
+
+  /// No description provided for @onboardingTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Welcome to Mesh'**
+  String get onboardingTitle;
+
+  /// No description provided for @onboardingSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Set up your local identity to connect with people nearby.'**
+  String get onboardingSubtitle;
+
+  /// No description provided for @onboardingStart.
+  ///
+  /// In en, this message translates to:
+  /// **'Get started'**
+  String get onboardingStart;
 }
 
 class _SDelegate extends LocalizationsDelegate<S> {

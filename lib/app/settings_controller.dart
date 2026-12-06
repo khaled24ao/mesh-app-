@@ -25,6 +25,7 @@ abstract final class _PrefKeys {
   static const cacheLimitMb = 'settings.cacheLimitMb'; // int
   static const appLockPinHash = 'settings.appLockPinHash'; // String
   static const relayUrl = 'settings.relayUrl'; // String
+  static const onboardingDone = 'settings.onboardingDone'; // bool
 }
 
 /// Text-scale presets: Small=0.9, Medium(default)=1.0, Large=1.15, XLarge=1.3.
@@ -189,6 +190,16 @@ class SettingsController extends ChangeNotifier {
     notifyListeners();
   }
 
+  // ---- Onboarding ----
+  bool _onboardingDone = true;
+  bool get onboardingDone => _onboardingDone;
+
+  void setOnboardingDone(bool value) {
+    _onboardingDone = value;
+    _prefs?.setBool(_PrefKeys.onboardingDone, value);
+    notifyListeners();
+  }
+
   /// Clear all persisted local settings/data.
   Future<void> clearAllData() async {
     await _prefs?.clear();
@@ -203,6 +214,7 @@ class SettingsController extends ChangeNotifier {
     _cacheLimitMb = 500;
     _appLockPinHash = null;
     _relayUrl = '';
+    _onboardingDone = _prefs == null;
     notifyListeners();
   }
 
@@ -255,5 +267,7 @@ class SettingsController extends ChangeNotifier {
 
     final rUrl = prefs.getString(_PrefKeys.relayUrl);
     if (rUrl != null) _relayUrl = rUrl;
+
+    _onboardingDone = prefs.getBool(_PrefKeys.onboardingDone) ?? false;
   }
 }

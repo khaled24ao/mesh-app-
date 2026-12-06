@@ -596,4 +596,14 @@ class SEn extends S {
 
   @override
   String get relayUrlHint => 'https://relay.example.com';
+
+  @override
+  String get onboardingTitle => 'Welcome to Mesh';
+
+  @override
+  String get onboardingSubtitle =>
+      'Set up your local identity to connect with people nearby.';
+
+  @override
+  String get onboardingStart => 'Get started';
 }

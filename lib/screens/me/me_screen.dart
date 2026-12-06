@@ -1,4 +1,8 @@
+import 'dart:io';
+
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:phosphoricons_flutter/phosphoricons_flutter.dart';
 
 import '../../app/app_scope.dart';
@@ -26,7 +30,25 @@ class _MeScreenState extends State<MeScreen>
   bool _runInBackground = true;
   bool _hostMode = false;
   double _downloadedGb = MeRepository.downloadedFromOthersGb;
+  int _batteryPercent = MeRepository.batteryPercent;
   FeedController? _feed;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadBattery();
+  }
+
+  Future<void> _loadBattery() async {
+    if (kIsWeb || !Platform.isAndroid) return;
+    try {
+      const ch = MethodChannel('com.example.mesh_app/connectivity');
+      final level = await ch.invokeMethod<int>('getBatteryLevel');
+      if (mounted && level != null && level > 0) {
+        setState(() => _batteryPercent = level);
+      }
+    } catch (_) {}
+  }
 
   @override
   bool get wantKeepAlive => true;
@@ -92,17 +114,24 @@ class _MeScreenState extends State<MeScreen>
     final identity = AppScope.identityOf(context);
     final lang = Localizations.localeOf(context).languageCode;
     final topPad = MediaQuery.paddingOf(context).top;
-    final uploads = MeRepository.getMyUploads();
+    final uploads = _feed == null ? MeRepository.getMyUploads() : const [];
+    final myPosts = _feed?.myPosts ?? const [];
+    final nearbyDevices = _feed != null
+        ? (AppScope.nearbyOf(context)?.peers.length ?? 0)
+        : MeRepository.deviceCount;
+    final sharedCount = _feed != null
+        ? '${myPosts.length}'
+        : MeRepository.sharedToday;
     final pinnedGb = (_feed?.pinnedBytes ?? 0) / (1024 * 1024 * 1024);
     final cachedGb = (_feed?.cachedBytes ?? 0) / (1024 * 1024 * 1024);
-    final myGb = MeRepository.myVideosGb + pinnedGb;
-    final othersGb = _downloadedGb + cachedGb;
+    final myGb = _feed != null ? pinnedGb : (MeRepository.myVideosGb + pinnedGb);
+    final othersGb = _feed != null ? cachedGb : (_downloadedGb + cachedGb);
     final usedTotal = myGb + othersGb;
-    final myRatio = myGb / MeRepository.totalStorageGb;
-    final othersRatio = othersGb / MeRepository.totalStorageGb;
+    final myRatio = (myGb / MeRepository.totalStorageGb).clamp(0.01, 1.0);
+    final othersRatio = (othersGb / MeRepository.totalStorageGb).clamp(0.0, 1.0);
     final displayName = identity?.displayName ?? MeRepository.name;
     final displayHandle = identity?.handle ?? MeRepository.handle;
-    final batteryColor = MeRepository.batteryPercent < 20
+    final batteryColor = _batteryPercent < 20
         ? AppColors.alert
         : AppColors.paper;
 
@@ -249,7 +278,7 @@ class _MeScreenState extends State<MeScreen>
                 Expanded(
                   child: _StatColumn(
                     value: formatNumber(
-                      MeRepository.deviceCount,
+                      nearbyDevices,
                       digitMode: settings.digitMode,
                       languageCode: lang,
                     ),
@@ -260,7 +289,7 @@ class _MeScreenState extends State<MeScreen>
                 Expanded(
                   child: _StatColumn(
                     value: applyDigits(
-                      MeRepository.sharedToday,
+                      sharedCount,
                       digitMode: settings.digitMode,
                       languageCode: lang,
                     ),
@@ -271,7 +300,7 @@ class _MeScreenState extends State<MeScreen>
                 Expanded(
                   child: _StatColumn(
                     value:
-                        '${formatNumber(MeRepository.batteryPercent, digitMode: settings.digitMode, languageCode: lang)}%',
+                        '${formatNumber(_batteryPercent, digitMode: settings.digitMode, languageCode: lang)}%',
                     label: s.statBattery,
                     valueColor: batteryColor,
                   ),
@@ -392,17 +421,58 @@ class _MeScreenState extends State<MeScreen>
             child: Text(s.myUploadsTitle, style: AppText.caption),
           ),
         ),
-        SliverPadding(
-          padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
-          sliver: SliverGrid.builder(
-            gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-              crossAxisCount: 3,
-              mainAxisSpacing: 2,
-              crossAxisSpacing: 2,
-              childAspectRatio: 9 / 16,
+        if (_feed != null)
+          SliverPadding(
+            padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
+            sliver: SliverGrid.builder(
+              gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+                crossAxisCount: 3,
+                mainAxisSpacing: 2,
+                crossAxisSpacing: 2,
+                childAspectRatio: 1,
+              ),
+              itemCount: myPosts.length,
+              itemBuilder: (context, index) {
+                final post = myPosts[index];
+                final bytes = _feed?.getCachedBlob(post.blobHash);
+                if (bytes != null) {
+                  return ClipRRect(
+                    borderRadius: BorderRadius.circular(4),
+                    child: Image.memory(bytes, fit: BoxFit.cover),
+                  );
+                }
+                return Container(
+                  padding: const EdgeInsets.all(6),
+                  decoration: BoxDecoration(
+                    color: AppColors.surface,
+                    borderRadius: BorderRadius.circular(4),
+                    border: Border.all(color: AppColors.hairline),
+                  ),
+                  child: Center(
+                    child: Text(
+                      post.caption,
+                      style: AppText.micro,
+                      maxLines: 3,
+                      overflow: TextOverflow.ellipsis,
+                      textAlign: TextAlign.center,
+                    ),
+                  ),
+                );
+              },
             ),
-            itemCount: uploads.length,
-            itemBuilder: (context, index) {
+          )
+        else
+          SliverPadding(
+            padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
+            sliver: SliverGrid.builder(
+              gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+                crossAxisCount: 3,
+                mainAxisSpacing: 2,
+                crossAxisSpacing: 2,
+                childAspectRatio: 9 / 16,
+              ),
+              itemCount: uploads.length,
+              itemBuilder: (context, index) {
               final u = uploads[index];
               return MediaThumb(
                 seed: u.mediaSeed,

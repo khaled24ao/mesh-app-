@@ -58,8 +58,9 @@ class _NearbyScreenState extends State<NearbyScreen>
   }
 
   List<NearbyDevice> get _devices {
-    final peers = _nearby?.peers ?? const [];
-    if (peers.isEmpty) return _mockDevices;
+    final nearby = _nearby;
+    if (nearby == null) return _mockDevices;
+    final peers = nearby.peers;
     final liveDevices = <NearbyDevice>[];
     for (var i = 0; i < peers.length; i++) {
       final p = peers[i];
@@ -78,7 +79,7 @@ class _NearbyScreenState extends State<NearbyScreen>
         ),
       );
     }
-    return [...liveDevices, ..._mockDevices];
+    return liveDevices;
   }
 
   Future<void> _syncPeer(String peerId) async {
@@ -188,6 +189,49 @@ class _NearbyScreenState extends State<NearbyScreen>
             ),
           ),
         ),
+        if (_nearby?.activeHotspot != null)
+          SliverToBoxAdapter(
+            child: Container(
+              margin: const EdgeInsets.fromLTRB(
+                AppSpacing.lg,
+                0,
+                AppSpacing.lg,
+                AppSpacing.sm,
+              ),
+              padding: const EdgeInsets.all(AppSpacing.md),
+              decoration: BoxDecoration(
+                color: AppColors.surface,
+                borderRadius: BorderRadius.circular(AppRadii.card),
+                border: Border.all(color: AppColors.accent, width: 1),
+              ),
+              child: Row(
+                children: [
+                  const Icon(
+                    PhosphorIconsFill.broadcast,
+                    color: AppColors.accent,
+                    size: 20,
+                  ),
+                  const SizedBox(width: AppSpacing.sm),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          _nearby!.activeHotspot!.ssid,
+                          style: AppText.bodySemiBold,
+                        ),
+                        if (_nearby!.activeHotspot!.passphrase.isNotEmpty)
+                          Text(
+                            _nearby!.activeHotspot!.passphrase,
+                            style: AppText.micro.copyWith(color: AppColors.accent),
+                          ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
         SliverToBoxAdapter(
           child: Padding(
             padding: const EdgeInsets.fromLTRB(
@@ -224,7 +268,7 @@ class _NearbyScreenState extends State<NearbyScreen>
               children: [
                 _SegmentTab(
                   label: applyDigits(
-                    s.filterAll(7),
+                    s.filterAll(_devices.length),
                     digitMode: settings.digitMode,
                     languageCode: lang,
                   ),

@@ -42,6 +42,10 @@ class MainActivity : FlutterActivity() {
             it.handleIntent(intent, isInitial = true)
         }
         MeshForegroundService.registerMethodChannel(applicationContext, messenger)
+        flutterEngine.platformViewsController.registry.registerViewFactory(
+            "com.example.mesh_app/video_view",
+            MeshVideoViewFactory()
+        )
     }
 
     override fun onNewIntent(intent: Intent) {

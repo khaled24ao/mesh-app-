@@ -95,10 +95,27 @@ class _VideosScreenState extends State<VideosScreen> {
     final s = S.of(context);
     final settings = AppScope.settingsOf(context);
     final lang = Localizations.localeOf(context).languageCode;
-    final featured = VideosRepository.getFeaturedVideo();
+    final feed = AppScope.feedOf(context);
+    final realVideos = (feed?.videoPosts ?? const [])
+        .map(
+          (p) => VideoItem(
+            id: p.id,
+            title: p.caption.isNotEmpty ? p.caption : p.author,
+            meta: p.author,
+            duration: p.duration ?? '0:30',
+            category: VideosRepository.categories.first,
+            mediaSeed: p.id.hashCode,
+            downloadState: VideoDownloadState.downloaded,
+          ),
+        )
+        .toList();
+    final sourceVideos = feed != null ? realVideos : _videos;
+    final featured = feed != null
+        ? (sourceVideos.isNotEmpty ? sourceVideos.first : null)
+        : VideosRepository.getFeaturedVideo();
     final filtered = _selectedCategory == VideosRepository.categories.first
-        ? _videos
-        : _videos.where((v) => v.category == _selectedCategory).toList();
+        ? sourceVideos
+        : sourceVideos.where((v) => v.category == _selectedCategory).toList();
 
     return Scaffold(
       backgroundColor: AppColors.ink,
@@ -163,10 +180,11 @@ class _VideosScreenState extends State<VideosScreen> {
                 ),
               ),
             ),
-            SliverToBoxAdapter(
-              child: Padding(
-                padding: const EdgeInsets.all(AppSpacing.lg),
-                child: GestureDetector(
+            if (featured != null)
+              SliverToBoxAdapter(
+                child: Padding(
+                  padding: const EdgeInsets.all(AppSpacing.lg),
+                  child: GestureDetector(
                   onTap: () => showComingSoonSheet(context),
                   child: Container(
                     decoration: BoxDecoration(

@@ -310,5 +310,8 @@
   "cacheLimitTitle": "الحد الأقصى للكاش",
   "clearCacheAction": "مسح الملفات المؤقتة",
   "relayUrlTitle": "رابط خادم الترحيل (اختياري)",
-  "relayUrlHint": "https://relay.example.com"
+  "relayUrlHint": "https://relay.example.com",
+  "onboardingTitle": "أهلاً بك في Mesh",
+  "onboardingSubtitle": "جهّز حسابك المحلي عشان تتواصل مع الناس القريبة منك.",
+  "onboardingStart": "ابدأ الآن"
 }

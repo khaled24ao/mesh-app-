@@ -19,8 +19,8 @@ class IdentityController extends ChangeNotifier {
   IdentityKeys? _keys;
   bool _initialized = false;
 
-  String _displayName = 'خالد';
-  String _handle = '@khaled_o';
+  String _displayName = 'Mesh';
+  String _handle = '@mesh';
   String _bio = '';
   String? _avatarBlobHash;
 
@@ -58,6 +58,12 @@ class IdentityController extends ChangeNotifier {
           );
         } catch (_) {}
       }
+    }
+
+    if (_keys != null && _displayName == 'Mesh') {
+      final shortId = _keys!.userId.substring(0, _keys!.userId.length.clamp(0, 6));
+      _displayName = 'Mesh ${shortId.substring(0, shortId.length.clamp(0, 4))}';
+      _handle = '@mesh_${shortId.toLowerCase()}';
     }
 
     if (store != null && _keys != null) {

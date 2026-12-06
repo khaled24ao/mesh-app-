@@ -163,21 +163,49 @@ class _ChatsScreenState extends State<ChatsScreen>
     final s = S.of(context);
     final settings = AppScope.settingsOf(context);
     final lang = Localizations.localeOf(context).languageCode;
-    final around = ChatsRepository.getAroundYou();
+    final aroundMock = ChatsRepository.getAroundYou();
+    final nearbyPeers = AppScope.nearbyOf(context)?.peers ?? const [];
+    final around = _chats == null
+        ? aroundMock
+        : [
+            aroundMock.firstWhere(
+              (a) => a.isVoiceRoom,
+              orElse: () => aroundMock.first,
+            ),
+            ...nearbyPeers.map(
+              (p) => AroundPerson(
+                name: p.displayName,
+                ringState: AvatarRingState.inRange,
+              ),
+            ),
+          ];
     final mockThreads = ChatsRepository.getThreads();
     final dmEntries = _buildDmEntries();
     final dmPeerMap = {for (final e in dmEntries) e.thread.id: e.peerId};
-    final allThreads = [...dmEntries.map((e) => e.thread), ...mockThreads];
+    final groupThread = ChatThread(
+      id: 'c1',
+      title: s.groupChatTitle,
+      lastMessage: _chats?.groupMessages.isNotEmpty == true
+          ? _chats!.groupMessages.last.text
+          : s.groupChatSub(nearbyPeers.length + 1, nearbyPeers.length),
+      time: '',
+      isPinned: true,
+      isGroup: true,
+      ringState: AvatarRingState.inRange,
+    );
+    final allThreads = _chats == null
+        ? [...dmEntries.map((e) => e.thread), ...mockThreads]
+        : [groupThread, ...dmEntries.map((e) => e.thread)];
     final q = _searchCtrl.text.trim().toLowerCase();
     final threads = q.isEmpty
         ? allThreads
         : allThreads
-            .where(
-              (t) =>
-                  t.title.toLowerCase().contains(q) ||
-                  t.lastMessage.toLowerCase().contains(q),
-            )
-            .toList();
+              .where(
+                (t) =>
+                    t.title.toLowerCase().contains(q) ||
+                    t.lastMessage.toLowerCase().contains(q),
+              )
+              .toList();
     final topPad = MediaQuery.paddingOf(context).top;
 
     return CustomScrollView(

@@ -8,6 +8,7 @@ import android.content.Context
 import android.net.ConnectivityManager
 import android.net.Network
 import android.net.NetworkCapabilities
+import android.os.BatteryManager
 import android.os.Build
 import android.os.Handler
 import android.os.Looper
@@ -68,6 +69,11 @@ class ConnectivityHelper(private val context: Context) :
                 val nm = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
                 nm.cancel(PROMPT_NOTIFICATION_ID)
                 result.success(true)
+            }
+            "getBatteryLevel" -> {
+                val bm = context.getSystemService(Context.BATTERY_SERVICE) as BatteryManager
+                val level = bm.getIntProperty(BatteryManager.BATTERY_PROPERTY_CAPACITY)
+                result.success(level)
             }
             else -> result.notImplemented()
         }

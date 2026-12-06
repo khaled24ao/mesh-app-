@@ -13,6 +13,7 @@ import '../../l10n/app_localizations.dart';
 import '../../widgets/avatar.dart';
 import '../../widgets/common_widgets.dart';
 import '../../widgets/media_thumb.dart';
+import '../../widgets/mesh_video_player.dart';
 import '../home/composer_sheet.dart';
 import '../home/search_screen.dart';
 
@@ -55,7 +56,43 @@ class _ReelsScreenState extends State<ReelsScreen>
         mediaSeed: p.id.hashCode,
       ),
     );
-    final allReels = [...realVideos, ..._reels];
+    final allReels = feed != null ? realVideos.toList() : _reels;
+    if (allReels.isEmpty) {
+      final s = S.of(context);
+      return Center(
+        child: Padding(
+          padding: const EdgeInsets.all(AppSpacing.xl),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const Icon(
+                PhosphorIconsRegular.filmStrip,
+                size: 48,
+                color: AppColors.muted,
+              ),
+              const SizedBox(height: AppSpacing.md),
+              Text(s.navReels, style: AppText.itemTitle),
+              const SizedBox(height: AppSpacing.sm),
+              ElevatedButton.icon(
+                onPressed: () => showModalBottomSheet<bool>(
+                  context: context,
+                  isScrollControlled: true,
+                  backgroundColor: AppColors.surface,
+                  shape: const RoundedRectangleBorder(
+                    borderRadius: BorderRadius.vertical(
+                      top: Radius.circular(AppRadii.sheetTop),
+                    ),
+                  ),
+                  builder: (_) => const ComposerSheet(initialIsVideo: true),
+                ),
+                icon: const Icon(PhosphorIconsBold.plus, size: 18),
+                label: Text(s.composerVideo),
+              ),
+            ],
+          ),
+        ),
+      );
+    }
     return PageView.builder(
       scrollDirection: Axis.vertical,
       itemCount: allReels.length,
@@ -149,10 +186,18 @@ class _ReelPageState extends State<_ReelPage>
               }
             });
           },
-          child: MediaThumb(
-            seed: reel.mediaSeed,
-            borderRadius: 0,
-            child: _isPaused
+          child: (reel.blobHash != null &&
+                  AppScope.feedOf(context)?.getCachedBlob(reel.blobHash) != null)
+              ? MeshVideoPlayer(
+                  videoBytes: AppScope.feedOf(context)!.getCachedBlob(reel.blobHash)!,
+                  fallbackSeed: reel.mediaSeed,
+                  borderRadius: 0,
+                  autoPlay: true,
+                )
+              : MediaThumb(
+                  seed: reel.mediaSeed,
+                  borderRadius: 0,
+                  child: _isPaused
                 ? Center(
                     child: Container(
                       width: 64,
