@@ -3,9 +3,12 @@ import 'dart:convert';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 
+import '../core/media_compressor.dart';
 import '../data/store.dart';
 import '../domain/crypto.dart';
 import '../domain/envelope.dart';
+import '../domain/seed_phrase.dart';
+import '../net/relay.dart';
 
 const String _kIdentityStorageKey = 'mesh.identity.v1';
 
@@ -106,7 +109,13 @@ class IdentityController extends ChangeNotifier {
       _bio = bio.trim();
     }
     if (avatarBytes != null && avatarBytes.isNotEmpty && store != null) {
-      final manifest = await store.putBlob(avatarBytes, pinned: true);
+      final compressed = await compressImageBytes(
+        avatarBytes,
+        minWidth: 512,
+        minHeight: 512,
+        quality: 80,
+      );
+      final manifest = await store.putBlob(compressed, pinned: true);
       _avatarBlobHash = manifest.hash;
     }
     notifyListeners();
@@ -197,6 +206,64 @@ class IdentityController extends ChangeNotifier {
     } catch (_) {
       return false;
     }
+  }
+
+  /// Generates a 12-word recovery phrase and switches this device's identity
+  /// to the deterministic keys derived from it (or recovers from an existing phrase).
+  Future<bool> restoreFromSeedPhrase(String phrase, {Store? store}) async {
+    final norm = SeedPhrase.normalize(phrase);
+    if (norm.split(' ').length < 12) return false;
+    _keys = await SeedPhrase.deriveKeys(norm);
+    _initialized = true;
+    final shortId = _keys!.userId.substring(0, _keys!.userId.length.clamp(0, 6));
+    _displayName = 'Mesh ${shortId.substring(0, shortId.length.clamp(0, 4))}';
+    _handle = '@mesh_${shortId.toLowerCase()}';
+    if (_secureStorage != null) {
+      await _secureStorage.write(
+        key: _kIdentityStorageKey,
+        value: jsonEncode(_keys!.toJson()),
+      );
+    }
+    notifyListeners();
+    return true;
+  }
+
+  /// Encrypts the current identity with [password] and uploads it to [relay].
+  Future<bool> backupToCloudVault({
+    required Relay relay,
+    required String password,
+  }) async {
+    if (!relay.isConfigured || _keys == null || password.isEmpty) return false;
+    final sealed = await SeedPhrase.sealVault(
+      username: _handle,
+      password: password,
+      plaintextToken: exportBackupToken(),
+    );
+    return relay.putVault(_handle, sealed);
+  }
+
+  /// Downloads and decrypts an account from [relay] using [username] + [password].
+  Future<bool> loginWithCloudVault({
+    required Relay relay,
+    required String username,
+    required String password,
+    Store? store,
+  }) async {
+    if (!relay.isConfigured || username.trim().isEmpty || password.isEmpty) {
+      return false;
+    }
+    final handleKey = username.trim().startsWith('@')
+        ? username.trim()
+        : '@${username.trim()}';
+    final sealed = await relay.getVault(handleKey);
+    if (sealed == null) return false;
+    final token = await SeedPhrase.openVault(
+      username: handleKey,
+      password: password,
+      sealedJson: sealed,
+    );
+    if (token == null) return false;
+    return restoreFromBackupToken(token, store: store);
   }
 
   /// Resets the device identity (used by "Delete all local data").

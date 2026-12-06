@@ -6,23 +6,15 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:mesh_app/app/app_scope.dart';
 import 'package:mesh_app/app/settings_controller.dart';
 import 'package:mesh_app/core/theme.dart';
-import 'package:mesh_app/domain/envelope.dart';
 import 'package:mesh_app/l10n/app_localizations.dart';
 import 'package:mesh_app/net/connectivity_monitor.dart';
 import 'package:mesh_app/net/network_mode_controller.dart';
 import 'package:mesh_app/net/relay.dart';
 import 'package:mesh_app/screens/settings/settings_screen.dart';
 
-class _FakeRelay implements Relay {
+class _FakeRelay extends NullRelay {
   @override
   bool get isConfigured => true;
-
-  @override
-  Future<List<Envelope>> pullEnvelopes(Map<String, int> sinceHeads) async =>
-      const [];
-
-  @override
-  Future<void> pushEnvelopes(List<Envelope> envelopes) async {}
 }
 
 void main() {

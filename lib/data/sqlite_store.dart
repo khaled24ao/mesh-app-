@@ -109,6 +109,45 @@ class SqliteStore implements Store {
   }
 
   @override
+  Future<int> putEnvelopesBatch(
+    List<Envelope> envs, {
+    bool skipVerify = false,
+  }) async {
+    var inserted = 0;
+    final insertedEnvs = <Envelope>[];
+    await _database.transaction((txn) async {
+      for (final env in envs) {
+        if (!skipVerify && !(await env.verify())) continue;
+        final existing = await txn.query(
+          'envelopes',
+          columns: ['id'],
+          where: 'id = ?',
+          whereArgs: [env.id],
+          limit: 1,
+        );
+        if (existing.isNotEmpty) continue;
+        await txn.insert('envelopes', {
+          'id': env.id,
+          'author': env.author,
+          'seq': env.seq,
+          'prev': env.prev,
+          'created_at': env.createdAt,
+          'type': env.type.name,
+          'raw_json': jsonEncode(env.toJson()),
+        });
+        inserted++;
+        insertedEnvs.add(env);
+      }
+    });
+    if (!_controller.isClosed) {
+      for (final env in insertedEnvs) {
+        _controller.add(env);
+      }
+    }
+    return inserted;
+  }
+
+  @override
   Future<Envelope?> getEnvelope(String id) async {
     final rows = await _database.query(
       'envelopes',
@@ -298,6 +337,27 @@ class SqliteStore implements Store {
       freed += (r['size'] as num).toInt();
     }
     await _database.delete('blobs', where: 'pinned = 0');
+    return freed;
+  }
+
+  @override
+  Future<int> enforceCacheLimit(int maxBytes) async {
+    var current = await totalBlobBytes(pinnedOnly: false);
+    if (current <= maxBytes) return 0;
+    final rows = await _database.query(
+      'blobs',
+      columns: ['hash', 'size'],
+      where: 'pinned = 0',
+    );
+    var freed = 0;
+    for (final r in rows) {
+      if (current <= maxBytes) break;
+      final hash = r['hash'] as String;
+      final size = (r['size'] as num).toInt();
+      await _database.delete('blobs', where: 'hash = ?', whereArgs: [hash]);
+      current -= size;
+      freed += size;
+    }
     return freed;
   }
 

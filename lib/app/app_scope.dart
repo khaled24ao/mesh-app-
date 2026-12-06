@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../data/store.dart';
 import '../net/network_mode_controller.dart';
+import '../net/relay_sync_service.dart';
 import 'chats_controller.dart';
 import 'feed_controller.dart';
 import 'identity_controller.dart';
@@ -22,6 +23,7 @@ class AppScope extends InheritedNotifier<SettingsController> {
     this.networkMode,
     this.nearby,
     this.voice,
+    this.relaySync,
     required super.child,
   }) : super(notifier: settings);
 
@@ -32,6 +34,7 @@ class AppScope extends InheritedNotifier<SettingsController> {
   final NetworkModeController? networkMode;
   final NearbyController? nearby;
   final VoiceController? voice;
+  final RelaySyncService? relaySync;
 
   // --------------- Settings ---------------
 
@@ -85,6 +88,11 @@ class AppScope extends InheritedNotifier<SettingsController> {
     return scope?.voice;
   }
 
+  static RelaySyncService? relaySyncOf(BuildContext context) {
+    final scope = context.dependOnInheritedWidgetOfExactType<AppScope>();
+    return scope?.relaySync;
+  }
+
   @override
   bool updateShouldNotify(covariant AppScope oldWidget) {
     return notifier != oldWidget.notifier ||
@@ -94,6 +102,7 @@ class AppScope extends InheritedNotifier<SettingsController> {
         chats != oldWidget.chats ||
         networkMode != oldWidget.networkMode ||
         nearby != oldWidget.nearby ||
-        voice != oldWidget.voice;
+        voice != oldWidget.voice ||
+        relaySync != oldWidget.relaySync;
   }
 }

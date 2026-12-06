@@ -11,6 +11,7 @@ import '../../app/app_scope.dart';
 import '../../app/chats_controller.dart';
 import '../../core/theme.dart';
 import '../../l10n/app_localizations.dart';
+import '../../net/relay_sync_service.dart';
 import '../../widgets/avatar.dart';
 import '../../widgets/common_widgets.dart';
 import 'voice_call_sheet.dart';
@@ -38,6 +39,7 @@ class _DmChatScreenState extends State<DmChatScreen> {
   final _scrollCtrl = ScrollController();
   final _picker = ImagePicker();
   ChatsController? _chats;
+  RelaySyncService? _relaySync;
   DecryptedDm? _replyTarget;
   bool _hasText = false;
   bool _recording = false;
@@ -50,6 +52,9 @@ class _DmChatScreenState extends State<DmChatScreen> {
     _inputCtrl.addListener(() {
       final has = _inputCtrl.text.trim().isNotEmpty;
       if (has != _hasText) setState(() => _hasText = has);
+      if (has) {
+        _relaySync?.sendTypingSignal(widget.peerId);
+      }
     });
   }
 
@@ -62,6 +67,12 @@ class _DmChatScreenState extends State<DmChatScreen> {
       _chats = chats;
       _chats?.addListener(_onChanged);
     }
+    final rs = AppScope.relaySyncOf(context);
+    if (rs != _relaySync) {
+      _relaySync?.removeListener(_onChanged);
+      _relaySync = rs;
+      _relaySync?.addListener(_onChanged);
+    }
   }
 
   void _onChanged() {
@@ -72,6 +83,7 @@ class _DmChatScreenState extends State<DmChatScreen> {
   void dispose() {
     _recordTimer?.cancel();
     _chats?.removeListener(_onChanged);
+    _relaySync?.removeListener(_onChanged);
     _inputCtrl.dispose();
     _scrollCtrl.dispose();
     super.dispose();
@@ -243,11 +255,31 @@ class _DmChatScreenState extends State<DmChatScreen> {
                   ),
                   const SizedBox(width: AppSpacing.md),
                   Expanded(
-                    child: Text(
-                      widget.peerName,
-                      style: AppText.itemTitle,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
+                    child: Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          widget.peerName,
+                          style: AppText.itemTitle,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                        if (_relaySync?.isUserTyping(widget.peerId) == true)
+                          Text(
+                            '...',
+                            style: AppText.micro.copyWith(
+                              color: AppColors.accent,
+                            ),
+                          )
+                        else if (_relaySync?.isUserOnline(widget.peerId) == true)
+                          Text(
+                            'Online',
+                            style: AppText.micro.copyWith(
+                              color: AppColors.online,
+                            ),
+                          ),
+                      ],
                     ),
                   ),
                   IconButton(

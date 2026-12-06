@@ -44,6 +44,12 @@ abstract class Store {
     bool skipVerify = false,
   });
 
+  /// Batch-inserts multiple envelopes efficiently.
+  Future<int> putEnvelopesBatch(
+    List<Envelope> envs, {
+    bool skipVerify = false,
+  });
+
   Future<Envelope?> getEnvelope(String id);
 
   Future<Envelope?> getByAuthorSeq(String author, int seq);
@@ -71,6 +77,9 @@ abstract class Store {
   Future<Uint8List?> getChunk(String chunkHash);
 
   Future<int> clearUnpinnedBlobs();
+
+  /// Evicts oldest unpinned blobs until unpinned bytes <= [maxBytes].
+  Future<int> enforceCacheLimit(int maxBytes);
 
   Future<int> totalBlobBytes({bool? pinnedOnly});
 

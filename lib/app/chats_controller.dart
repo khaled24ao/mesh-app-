@@ -1,8 +1,11 @@
 import 'dart:async';
 import 'dart:convert';
+import 'dart:io';
 
 import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
 
+import '../core/media_compressor.dart';
 import '../data/store.dart';
 import '../domain/crypto.dart';
 import '../domain/dtn_policy.dart';
@@ -136,6 +139,15 @@ class ChatsController extends ChangeNotifier {
             type: EnvelopeType.ack,
             payload: {'ofId': dm.id},
           );
+          if (!kIsWeb && Platform.isAndroid) {
+            try {
+              await const MethodChannel('com.example.mesh_app/connectivity')
+                  .invokeMethod('showOnlinePromptNotification', {
+                    'title': 'Mesh',
+                    'body': dm.text,
+                  });
+            } catch (_) {}
+          }
         }
         if (!_disposed) notifyListeners();
       }
@@ -235,9 +247,12 @@ class ChatsController extends ChangeNotifier {
 
     String? blobHash;
     if (mediaBytes != null && mediaBytes.isNotEmpty) {
-      final manifest = await _store.putBlob(mediaBytes, pinned: true);
+      final finalBytes = kind == 'image'
+          ? await compressImageBytes(mediaBytes)
+          : mediaBytes;
+      final manifest = await _store.putBlob(finalBytes, pinned: true);
       blobHash = manifest.hash;
-      _blobCache[blobHash] = mediaBytes;
+      _blobCache[blobHash] = finalBytes;
     }
 
     final bodyMap = <String, dynamic>{
@@ -303,9 +318,12 @@ class ChatsController extends ChangeNotifier {
   }) async {
     String? blobHash;
     if (mediaBytes != null && mediaBytes.isNotEmpty) {
-      final manifest = await _store.putBlob(mediaBytes, pinned: true);
+      final finalBytes = kind == 'image'
+          ? await compressImageBytes(mediaBytes)
+          : mediaBytes;
+      final manifest = await _store.putBlob(finalBytes, pinned: true);
       blobHash = manifest.hash;
-      _blobCache[blobHash] = mediaBytes;
+      _blobCache[blobHash] = finalBytes;
     }
 
     final env = await _identity.publish(

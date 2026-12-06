@@ -7,7 +7,9 @@ import 'package:phosphoricons_flutter/phosphoricons_flutter.dart';
 
 import '../../app/app_scope.dart';
 import '../../core/theme.dart';
+import '../../domain/seed_phrase.dart';
 import '../../l10n/app_localizations.dart';
+import '../../net/relay.dart';
 import '../../widgets/avatar.dart';
 
 /// First-launch setup screen where the user sets their real name, handle,
@@ -23,18 +25,32 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
   final _nameCtrl = TextEditingController();
   final _handleCtrl = TextEditingController();
   final _bioCtrl = TextEditingController();
+  final _passwordCtrl = TextEditingController();
   final _restoreCtrl = TextEditingController();
+  final _loginUserCtrl = TextEditingController();
+  final _loginPassCtrl = TextEditingController();
   final _picker = ImagePicker();
   Uint8List? _avatarBytes;
   bool _saving = false;
   bool _showRestore = false;
+  bool _showCloudLogin = false;
+  late final String _generatedPhrase;
+
+  @override
+  void initState() {
+    super.initState();
+    _generatedPhrase = SeedPhrase.generate12Words();
+  }
 
   @override
   void dispose() {
     _nameCtrl.dispose();
     _handleCtrl.dispose();
     _bioCtrl.dispose();
+    _passwordCtrl.dispose();
     _restoreCtrl.dispose();
+    _loginUserCtrl.dispose();
+    _loginPassCtrl.dispose();
     super.dispose();
   }
 
@@ -80,8 +96,31 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
     final store = AppScope.storeOf(context);
     final settings = AppScope.settingsOf(context);
     final s = S.of(context);
-    final ok = await identity?.restoreFromBackupToken(
-          _restoreCtrl.text,
+    final input = _restoreCtrl.text.trim();
+    final ok = input.contains(' ')
+        ? (await identity?.restoreFromSeedPhrase(input, store: store) ?? false)
+        : (await identity?.restoreFromBackupToken(input, store: store) ??
+              false);
+    if (!mounted) return;
+    if (ok) {
+      settings.setOnboardingDone(true);
+    } else {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(s.restoreFailed)),
+      );
+    }
+  }
+
+  Future<void> _cloudLogin() async {
+    final identity = AppScope.identityOf(context);
+    final store = AppScope.storeOf(context);
+    final settings = AppScope.settingsOf(context);
+    final s = S.of(context);
+    final relay = ConfiguredRelay(endpointUrl: settings.relayUrl);
+    final ok = await identity?.loginWithCloudVault(
+          relay: relay,
+          username: _loginUserCtrl.text,
+          password: _loginPassCtrl.text,
           store: store,
         ) ??
         false;
@@ -203,6 +242,11 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                 child: Text(s.backupIdentityTitle, style: AppText.caption),
               ),
               if (_showRestore) ...[
+                Text(
+                  '12-Word Phrase: $_generatedPhrase',
+                  style: AppText.micro.copyWith(color: AppColors.accent),
+                ),
+                const SizedBox(height: AppSpacing.xs),
                 TextField(
                   controller: _restoreCtrl,
                   style: AppText.micro,
@@ -212,6 +256,30 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                 OutlinedButton(
                   onPressed: _restore,
                   child: Text(s.restoreAction),
+                ),
+              ],
+              TextButton(
+                onPressed: () =>
+                    setState(() => _showCloudLogin = !_showCloudLogin),
+                child: Text(s.profileHandle, style: AppText.caption),
+              ),
+              if (_showCloudLogin) ...[
+                TextField(
+                  controller: _loginUserCtrl,
+                  style: AppText.body,
+                  decoration: InputDecoration(hintText: s.profileHandle),
+                ),
+                const SizedBox(height: AppSpacing.xs),
+                TextField(
+                  controller: _loginPassCtrl,
+                  obscureText: true,
+                  style: AppText.body,
+                  decoration: const InputDecoration(hintText: 'Password'),
+                ),
+                const SizedBox(height: AppSpacing.sm),
+                OutlinedButton(
+                  onPressed: _cloudLogin,
+                  child: Text(s.onboardingStart),
                 ),
               ],
             ],

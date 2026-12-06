@@ -21,6 +21,8 @@ import 'net/connectivity_monitor_factory.dart';
 import 'net/mesh_foreground_service.dart';
 import 'net/native_voice_engine.dart';
 import 'net/network_mode_controller.dart';
+import 'net/relay.dart';
+import 'net/relay_sync_service.dart';
 import 'net/transport_factory.dart';
 import 'net/wifi_direct_transport.dart';
 import 'screens/onboarding/onboarding_screen.dart';
@@ -63,7 +65,15 @@ Future<void> main() async {
   final networkMode = NetworkModeController(
     settings: settings,
     connectivity: connectivity,
+    relay: ConfiguredRelay(endpointUrl: settings.relayUrl),
   );
+
+  final relaySync = RelaySyncService(
+    store: store,
+    identity: identity,
+    settings: settings,
+    networkMode: networkMode,
+  )..start();
 
   // --- M3/M7: Nearby & Sync (Android LAN/mDNS + Wi-Fi Direct + Foreground) ---
   final transport = createPlatformTransport(
@@ -96,6 +106,7 @@ Future<void> main() async {
       networkMode: networkMode,
       nearby: nearby,
       voice: voice,
+      relaySync: relaySync,
     ),
   );
 }
@@ -111,6 +122,7 @@ class MeshApp extends StatefulWidget {
     this.networkMode,
     this.nearby,
     this.voice,
+    this.relaySync,
   });
 
   final SettingsController? settings;
@@ -121,6 +133,7 @@ class MeshApp extends StatefulWidget {
   final NetworkModeController? networkMode;
   final NearbyController? nearby;
   final VoiceController? voice;
+  final RelaySyncService? relaySync;
 
   @override
   State<MeshApp> createState() => _MeshAppState();
@@ -156,6 +169,7 @@ class _MeshAppState extends State<MeshApp> {
       networkMode: widget.networkMode,
       nearby: widget.nearby,
       voice: widget.voice,
+      relaySync: widget.relaySync,
       child: ListenableBuilder(
         listenable: _settings,
         builder: (context, _) {

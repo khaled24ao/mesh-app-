@@ -52,6 +52,21 @@ class MemoryStore implements Store {
   }
 
   @override
+  Future<int> putEnvelopesBatch(
+    List<Envelope> envs, {
+    bool skipVerify = false,
+  }) async {
+    var inserted = 0;
+    for (final env in envs) {
+      if (await putEnvelope(env, skipVerify: skipVerify) ==
+          PutEnvelopeResult.inserted) {
+        inserted++;
+      }
+    }
+    return inserted;
+  }
+
+  @override
   Future<Envelope?> getEnvelope(String id) async => _envelopes[id];
 
   @override
@@ -156,6 +171,24 @@ class MemoryStore implements Store {
       referenced.addAll(m.chunkHashes);
     }
     _chunks.removeWhere((k, _) => !referenced.contains(k));
+    return freed;
+  }
+
+  @override
+  Future<int> enforceCacheLimit(int maxBytes) async {
+    var current = await totalBlobBytes(pinnedOnly: false);
+    if (current <= maxBytes) return 0;
+    var freed = 0;
+    final keys = _manifests.keys.toList();
+    for (final k in keys) {
+      if (current <= maxBytes) break;
+      final m = _manifests[k];
+      if (m != null && !m.pinned) {
+        _manifests.remove(k);
+        current -= m.size;
+        freed += m.size;
+      }
+    }
     return freed;
   }
 

@@ -633,9 +633,11 @@ class SettingsScreen extends StatelessWidget {
               _OptionTile(
                 title: '$mb MB',
                 selected: settings.cacheLimitMb == mb,
-                onTap: () {
+                onTap: () async {
                   settings.setCacheLimitMb(mb);
-                  Navigator.pop(ctx);
+                  await AppScope.storeOf(context)
+                      ?.enforceCacheLimit(mb * 1024 * 1024);
+                  if (ctx.mounted) Navigator.pop(ctx);
                 },
               ),
             if (feed != null)

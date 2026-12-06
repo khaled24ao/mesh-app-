@@ -6,6 +6,7 @@ import '../data/store.dart';
 import '../domain/envelope.dart';
 import '../domain/sync_protocol.dart';
 import '../net/mesh_foreground_service.dart';
+import '../net/parallel_transfer.dart';
 import '../net/transport.dart';
 import '../net/wifi_direct_transport.dart';
 import 'identity_controller.dart';
@@ -173,11 +174,42 @@ class NearbyController extends ChangeNotifier {
         incoming: channel.incoming,
         send: channel.send,
       ).run();
+      await channel.close();
+
+      // If large media blobs were announced, fetch missing chunks in parallel.
+      if (result.receivedEnvelopes > 0) {
+        final recent = await _store.getEnvelopes(limit: 20);
+        final wantedChunks = <String>{};
+        for (final env in recent) {
+          final h = env.payload['blobHash'] as String?;
+          if (h != null) {
+            final manifest = await _store.getBlobManifest(h);
+            if (manifest != null) wantedChunks.addAll(manifest.chunkHashes);
+          }
+          final hashes = env.payload['blobHashes'];
+          if (hashes is List) {
+            for (final item in hashes) {
+              final manifest = await _store.getBlobManifest(item.toString());
+              if (manifest != null) wantedChunks.addAll(manifest.chunkHashes);
+            }
+          }
+        }
+        if (wantedChunks.isNotEmpty) {
+          await ParallelChunkTransfer(
+            store: _store,
+            keys: _identity.keys!,
+            maxStreams: 4,
+          ).fetchChunks(
+            chunkHashes: wantedChunks.toList(),
+            openChannel: () => _transport.connect(peer),
+          );
+        }
+      }
+
       _lastSyncAt = DateTime.now();
       _lastSyncResult = result;
       return result;
     } finally {
-      await channel.close();
       _syncingPeerIds.remove(peer.peerId);
       notifyListeners();
     }

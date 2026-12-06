@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart';
 
+import '../core/media_compressor.dart';
 import '../data/models.dart';
 import '../data/store.dart';
 import '../domain/envelope.dart';
@@ -332,8 +333,9 @@ class FeedController extends ChangeNotifier {
     final List<String> blobHashes = [];
 
     if (multiImageBytes != null && multiImageBytes.isNotEmpty) {
-      for (final bytes in multiImageBytes) {
-        if (bytes.isEmpty) continue;
+      for (final rawBytes in multiImageBytes) {
+        if (rawBytes.isEmpty) continue;
+        final bytes = await compressImageBytes(rawBytes);
         final manifest = await _store.putBlob(bytes, pinned: true);
         blobHashes.add(manifest.hash);
         _blobCache[manifest.hash] = bytes;
@@ -342,9 +344,10 @@ class FeedController extends ChangeNotifier {
         blobHash = blobHashes.first;
       }
     } else if (imageBytes != null && imageBytes.isNotEmpty) {
-      final manifest = await _store.putBlob(imageBytes, pinned: true);
+      final bytes = isVideo ? imageBytes : await compressImageBytes(imageBytes);
+      final manifest = await _store.putBlob(bytes, pinned: true);
       blobHash = manifest.hash;
-      _blobCache[blobHash] = imageBytes;
+      _blobCache[blobHash] = bytes;
     }
 
     final postType = isStory
