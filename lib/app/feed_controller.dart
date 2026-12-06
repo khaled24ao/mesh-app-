@@ -137,6 +137,41 @@ class FeedController extends ChangeNotifier {
     }
   }
 
+  /// Warms any newly synced blobs from [Store] into the in-memory cache and
+  /// notifies listeners so photos, carousels, stories, and reels appear immediately.
+  Future<void> refreshBlobs() async {
+    var updated = false;
+    for (final p in _storedPosts) {
+      if (p.blobHash != null && !_blobCache.containsKey(p.blobHash)) {
+        await _warmBlob(p.blobHash);
+        if (_blobCache.containsKey(p.blobHash)) updated = true;
+      }
+      for (final h in p.blobHashes) {
+        if (!_blobCache.containsKey(h)) {
+          await _warmBlob(h);
+          if (_blobCache.containsKey(h)) updated = true;
+        }
+      }
+    }
+    for (final s in _storedStories) {
+      if (s.blobHash != null && !_blobCache.containsKey(s.blobHash)) {
+        await _warmBlob(s.blobHash);
+        if (_blobCache.containsKey(s.blobHash)) updated = true;
+      }
+    }
+    for (final u in _profiles.values) {
+      if (u.avatarBlobHash != null &&
+          !_blobCache.containsKey(u.avatarBlobHash)) {
+        await _warmBlob(u.avatarBlobHash);
+        if (_blobCache.containsKey(u.avatarBlobHash)) updated = true;
+      }
+    }
+    if (updated && !_disposed) {
+      await _refreshStorageStats();
+      notifyListeners();
+    }
+  }
+
   Future<void> _refreshStorageStats() async {
     _pinnedBytes = await _store.totalBlobBytes(pinnedOnly: true);
     _cachedBytes = await _store.totalBlobBytes(pinnedOnly: false);
@@ -551,7 +586,7 @@ class FeedController extends ChangeNotifier {
       name: (p['authorName'] as String?) ?? env.author,
       timeAgo: 'دلوقتي',
       mediaSeed: env.id.hashCode,
-      isOwn: env.author == _identity.userId,
+      isOwn: false,
       blobHash: blobHash,
       authorId: env.author,
       expiresAt: expiresAt,

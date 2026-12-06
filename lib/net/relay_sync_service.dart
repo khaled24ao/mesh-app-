@@ -20,6 +20,7 @@ class RelaySyncService extends ChangeNotifier {
     required this._identity,
     required this._settings,
     required this._networkMode,
+    this.onDataReceived,
   }) {
     _settings.addListener(_evaluate);
     _networkMode.addListener(_evaluate);
@@ -30,6 +31,7 @@ class RelaySyncService extends ChangeNotifier {
   final IdentityController _identity;
   final SettingsController _settings;
   final NetworkModeController _networkMode;
+  final Future<void> Function()? onDataReceived;
 
   StreamSubscription<Envelope>? _envSub;
   WebSocket? _ws;
@@ -111,13 +113,8 @@ class RelaySyncService extends ChangeNotifier {
       if (type == 'envelope' && map['data'] is Map<String, dynamic>) {
         final env = Envelope.fromJson(map['data'] as Map<String, dynamic>);
         await _store.putEnvelope(env);
-        final blobHash = env.payload['blobHash'] as String?;
-        if (blobHash != null && await _store.getBlob(blobHash) == null) {
-          final bytes = await currentRelay.pullBlob(blobHash);
-          if (bytes != null) {
-            await _store.putBlob(bytes, pinned: false);
-          }
-        }
+        await _pullBlobsForEnvelope(env);
+        await onDataReceived?.call();
       } else if (type == 'presence') {
         final uid = map['userId'] as String?;
         final online = map['online'] as bool? ?? false;
@@ -175,6 +172,26 @@ class RelaySyncService extends ChangeNotifier {
     }
   }
 
+  Future<void> _pullBlobsForEnvelope(Envelope env) async {
+    Future<void> fetchIfMissing(String? hash) async {
+      if (hash == null || hash.isEmpty) return;
+      if (await _store.getBlob(hash) != null) return;
+      final bytes = await currentRelay.pullBlob(hash);
+      if (bytes != null) {
+        await _store.putBlob(bytes, pinned: false);
+      }
+    }
+
+    await fetchIfMissing(env.payload['blobHash'] as String?);
+    await fetchIfMissing(env.payload['avatarBlobHash'] as String?);
+    final hashes = env.payload['blobHashes'];
+    if (hashes is List) {
+      for (final h in hashes) {
+        await fetchIfMissing(h.toString());
+      }
+    }
+  }
+
   Future<void> syncOnce() async {
     final relay = currentRelay;
     if (!relay.isConfigured || !_networkMode.isOnlineAllowed || kIsWeb) return;
@@ -182,6 +199,10 @@ class RelaySyncService extends ChangeNotifier {
     final pulled = await relay.pullEnvelopes(heads);
     if (pulled.isNotEmpty) {
       await _store.putEnvelopesBatch(pulled);
+      for (final env in pulled) {
+        await _pullBlobsForEnvelope(env);
+      }
+      await onDataReceived?.call();
     }
   }
 

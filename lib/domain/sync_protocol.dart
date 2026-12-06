@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:typed_data';
 
+import '../data/blob_store.dart';
 import '../data/store.dart';
 import 'crypto.dart';
 import 'dtn_policy.dart';
@@ -181,6 +182,7 @@ class SyncSession {
     final done = Completer<void>();
     var localByeSent = false;
     var remoteByeReceived = false;
+    final pendingManifests = <BlobManifest>[];
 
     void maybeComplete() {
       if (localByeSent && remoteByeReceived && !done.isCompleted) {
@@ -276,16 +278,61 @@ class SyncSession {
                 if (ca != 0) return ca;
                 return (a['seq'] as num).compareTo(b['seq'] as num);
               });
+              // Collect blob manifests referenced by outgoing envelopes.
+              final manifestMaps = <Map<String, dynamic>>[];
+              final seenManifestHashes = <String>{};
+              Future<void> addManifestFor(String? h) async {
+                if (h == null || h.isEmpty || !seenManifestHashes.add(h)) return;
+                final m = await store.getBlobManifest(h);
+                if (m != null) {
+                  manifestMaps.add({
+                    'hash': m.hash,
+                    'size': m.size,
+                    'chunkHashes': m.chunkHashes,
+                  });
+                }
+              }
+
+              for (final m in toSend) {
+                final payload = m['payload'] as Map<String, dynamic>? ?? const {};
+                await addManifestFor(payload['blobHash'] as String?);
+                await addManifestFor(payload['avatarBlobHash'] as String?);
+                final hashes = payload['blobHashes'];
+                if (hashes is List) {
+                  for (final h in hashes) {
+                    await addManifestFor(h.toString());
+                  }
+                }
+              }
+
               sentCount += toSend.length;
               await send(
                 SyncFrame(
                   type: SyncFrameType.objects,
-                  body: {'envelopes': toSend},
+                  body: {
+                    'envelopes': toSend,
+                    if (manifestMaps.isNotEmpty) 'manifests': manifestMaps,
+                  },
                 ).encode(),
               );
               break;
 
             case SyncFrameType.objects:
+              final rawManifests = frame.body['manifests'] as List? ?? const [];
+              for (final rm in rawManifests) {
+                if (rm is Map) {
+                  final m = BlobManifest(
+                    hash: rm['hash'] as String,
+                    size: (rm['size'] as num).toInt(),
+                    chunkHashes: List<String>.from(rm['chunkHashes'] as List),
+                    pinned: false,
+                  );
+                  if (!pendingManifests.any((e) => e.hash == m.hash)) {
+                    pendingManifests.add(m);
+                  }
+                }
+              }
+
               final list = frame.body['envelopes'] as List? ?? const [];
               final parsed = <Envelope>[];
               for (final item in list) {
@@ -302,11 +349,19 @@ class SyncSession {
               final neededChunkHashes = <String>[
                 ...extraWantChunks,
               ];
+              for (final m in pendingManifests) {
+                for (final ch in m.chunkHashes) {
+                  if (!neededChunkHashes.contains(ch) &&
+                      !await store.hasChunk(ch)) {
+                    neededChunkHashes.add(ch);
+                  }
+                }
+              }
               for (final env in parsed) {
                 final res = await store.putEnvelope(env);
                 if (res == PutEnvelopeResult.inserted) {
                   receivedCount++;
-                  // If the envelope references a blob, collect missing chunks.
+                  // If the envelope references a locally-known manifest, collect missing chunks.
                   final blobHash = env.payload['blobHash'] as String?;
                   if (blobHash != null && blobHash.isNotEmpty) {
                     final manifest = await store.getBlobManifest(blobHash);
@@ -367,6 +422,15 @@ class SyncSession {
               break;
 
             case SyncFrameType.chunk:
+              // Reassemble all completed blobs into Store.
+              for (final m in pendingManifests) {
+                if (await store.getBlob(m.hash) == null) {
+                  final bytes = await BlobChunker.assemble(m, store.getChunk);
+                  if (bytes != null) {
+                    await store.putBlob(bytes, pinned: false);
+                  }
+                }
+              }
               // Chunk transfer complete — now safe to send BYE if not sent yet.
               if (!localByeSent) {
                 localByeSent = true;

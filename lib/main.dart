@@ -68,11 +68,17 @@ Future<void> main() async {
     relay: ConfiguredRelay(endpointUrl: settings.relayUrl),
   );
 
+  Future<void> onSyncedData() async {
+    await feed.refreshBlobs();
+    await chats.load();
+  }
+
   final relaySync = RelaySyncService(
     store: store,
     identity: identity,
     settings: settings,
     networkMode: networkMode,
+    onDataReceived: onSyncedData,
   )..start();
 
   // --- M3/M7: Nearby & Sync (Android LAN/mDNS + Wi-Fi Direct + Foreground) ---
@@ -88,6 +94,7 @@ Future<void> main() async {
     transport: transport,
     wifiDirect: wifiDirect,
     foregroundService: foregroundService,
+    onDataReceived: onSyncedData,
   );
 
   // --- M6/M7: Voice Calls & Rooms (Native AudioRecord/AudioTrack on Android) ---

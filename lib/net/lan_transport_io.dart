@@ -99,6 +99,9 @@ class _IoLanTransport implements Transport {
 
   ServerSocket? _server;
   StreamSubscription<List<PeerEndpoint>>? _nsdSub;
+  Timer? _hotspotProbeTimer;
+  List<PeerEndpoint> _nsdPeers = const [];
+  List<PeerEndpoint> _probePeers = const [];
   final StreamController<List<PeerEndpoint>> _peers =
       StreamController<List<PeerEndpoint>>.broadcast();
   final StreamController<Channel> _incoming =
@@ -113,6 +116,55 @@ class _IoLanTransport implements Transport {
   @override
   Stream<Channel> get incomingConnections => _incoming.stream;
 
+  void _emitMergedPeers() {
+    if (_peers.isClosed) return;
+    final byAddr = <String, PeerEndpoint>{};
+    for (final p in _probePeers) {
+      byAddr[p.address] = p;
+    }
+    for (final p in _nsdPeers) {
+      byAddr[p.address] = p;
+    }
+    _peers.add(byAddr.values.toList());
+  }
+
+  Future<void> _probeHotspotGateways() async {
+    const candidates = ['192.168.43.1', '192.168.49.1', '192.168.137.1'];
+    final localIps = <String>{};
+    try {
+      final ifaces = await NetworkInterface.list(type: InternetAddressType.IPv4);
+      for (final iface in ifaces) {
+        for (final addr in iface.addresses) {
+          localIps.add(addr.address);
+        }
+      }
+    } catch (_) {}
+
+    final found = <PeerEndpoint>[];
+    for (final host in candidates) {
+      if (localIps.contains(host)) continue;
+      try {
+        final s = await Socket.connect(
+          host,
+          port,
+          timeout: const Duration(milliseconds: 250),
+        );
+        await s.close();
+        found.add(
+          PeerEndpoint(
+            peerId: host,
+            displayName: 'Mesh ($host)',
+            address: '$host:$port',
+            signalLevel: 3,
+            isHost: true,
+          ),
+        );
+      } catch (_) {}
+    }
+    _probePeers = found;
+    _emitMergedPeers();
+  }
+
   @override
   Future<void> start() async {
     if (_server != null) return;
@@ -125,19 +177,26 @@ class _IoLanTransport implements Transport {
     });
 
     _nsdSub ??= _nsd.peers.listen((list) {
-      if (!_peers.isClosed) {
-        _peers.add(list);
-      }
+      _nsdPeers = list;
+      _emitMergedPeers();
     });
     await _nsd.start(
       peerId: peerId,
       displayName: displayName,
       port: _server!.port,
     );
+    unawaited(_probeHotspotGateways());
+    _hotspotProbeTimer?.cancel();
+    _hotspotProbeTimer = Timer.periodic(
+      const Duration(seconds: 5),
+      (_) => _probeHotspotGateways(),
+    );
   }
 
   @override
   Future<void> stop() async {
+    _hotspotProbeTimer?.cancel();
+    _hotspotProbeTimer = null;
     await _nsd.stop();
     await _nsdSub?.cancel();
     _nsdSub = null;

@@ -1,8 +1,10 @@
 package com.example.mesh_app
 
 import android.content.Context
+import android.graphics.Color
 import android.media.MediaPlayer
 import android.net.Uri
+import android.view.Gravity
 import android.view.View
 import android.widget.FrameLayout
 import android.widget.VideoView
@@ -33,9 +35,11 @@ private class MeshVideoPlatformView(
     private val videoView = VideoView(context)
 
     init {
+        container.setBackgroundColor(Color.BLACK)
         val lp = FrameLayout.LayoutParams(
             FrameLayout.LayoutParams.MATCH_PARENT,
-            FrameLayout.LayoutParams.MATCH_PARENT
+            FrameLayout.LayoutParams.WRAP_CONTENT,
+            Gravity.CENTER
         )
         container.addView(videoView, lp)
         if (path.isNotEmpty()) {

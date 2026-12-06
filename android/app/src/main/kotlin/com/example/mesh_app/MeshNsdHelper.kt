@@ -204,7 +204,8 @@ class MeshNsdHelper(private val context: Context) :
                 override fun onResolveFailed(serviceInfo: NsdServiceInfo, errorCode: Int) {}
 
                 override fun onServiceResolved(resolved: NsdServiceInfo) {
-                    val host = resolved.host?.hostAddress ?: return
+                    val rawHost = resolved.host?.hostAddress ?: return
+                    val host = rawHost.substringBefore('%')
                     val port = resolved.port
                     var peerId = resolved.serviceName
                     var displayName = resolved.serviceName

@@ -20,6 +20,7 @@ class NearbyController extends ChangeNotifier {
     required this._transport,
     this.wifiDirect,
     this.foregroundService,
+    this.onDataReceived,
   }) {
     _peersSub = _transport.peers.listen((list) {
       _peers = list;
@@ -40,6 +41,7 @@ class NearbyController extends ChangeNotifier {
   final Transport _transport;
   final WifiDirectBridge? wifiDirect;
   final MeshForegroundService? foregroundService;
+  final Future<void> Function()? onDataReceived;
   StreamSubscription<List<PeerEndpoint>>? _peersSub;
   StreamSubscription<Channel>? _incomingSub;
 
@@ -105,6 +107,9 @@ class NearbyController extends ChangeNotifier {
       ).run();
       _lastSyncAt = DateTime.now();
       _lastSyncResult = result;
+      if (result.receivedEnvelopes > 0 || result.receivedChunks > 0) {
+        await onDataReceived?.call();
+      }
       notifyListeners();
     } catch (_) {
       // Ignore failed incoming peer syncs.
@@ -208,6 +213,9 @@ class NearbyController extends ChangeNotifier {
 
       _lastSyncAt = DateTime.now();
       _lastSyncResult = result;
+      if (result.receivedEnvelopes > 0 || result.receivedChunks > 0) {
+        await onDataReceived?.call();
+      }
       return result;
     } finally {
       _syncingPeerIds.remove(peer.peerId);
